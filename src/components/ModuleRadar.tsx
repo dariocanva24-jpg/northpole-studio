@@ -12,14 +12,20 @@ import {
 } from 'lucide-react';
 import type { ChildProfile, EntityId, Lang } from '../types/studio';
 import { TRANSLATIONS } from '../i18n/translations';
+import { trackEvent } from '../utils/analytics';
 import { royalAudio } from '../utils/audio';
 import { getCustomAudioMeta } from '../utils/customAudioStore';
-import { buildLetterSpeech, voiceNarrator } from '../utils/voiceNarrator';
+import {
+  buildLetterParagraphs,
+  buildLetterSpeech,
+  voiceNarrator,
+} from '../utils/voiceNarrator';
 import { MagicChildRadarCanvas } from './MagicChildRadarCanvas';
 import { WaxSealIcon } from './RoyalCrest';
 
 interface ModuleRadarProps {
   profile: ChildProfile;
+  profileIndex: number;
   lang: Lang;
   soundEnabled: boolean;
   onToggleSound: () => void;
@@ -27,6 +33,7 @@ interface ModuleRadarProps {
 
 export function ModuleRadar({
   profile,
+  profileIndex,
   lang,
   soundEnabled,
   onToggleSound,
@@ -68,7 +75,11 @@ export function ModuleRadar({
       setSpeakingLang(null);
       return;
     }
-    const script = buildLetterSpeech(profile, lang);
+    trackEvent('voice_play', {
+      lang,
+      source: hasCustomVoice ? 'custom_audio' : 'tts',
+    });
+    const script = buildLetterSpeech(profile, lang, profileIndex);
     void voiceNarrator.speak({
       text: script,
       lang,
@@ -79,17 +90,9 @@ export function ModuleRadar({
     });
   };
 
-  const childName = (profile.name || (lang === 'es' ? 'Sofía' : 'Emma')).trim();
-  const childCity = (profile.city || (lang === 'es' ? 'Madrid' : 'London')).trim();
-  const achievement = (
-    profile.achievement ||
-    (lang === 'es'
-      ? 'aprendió a montar en bici sin ruedines'
-      : 'learned to ride a bike without training wheels')
-  ).trim();
-  const gift = (
-    profile.gift || (lang === 'es' ? 'una sorpresa muy especial' : 'a very special surprise')
-  ).trim();
+  const childName = (profile.name || (lang === 'es' ? 'Lucía' : 'Emma')).trim();
+  const childCity = (profile.city || (lang === 'es' ? 'Sevilla' : 'London')).trim();
+  const letterParts = buildLetterParagraphs(profile, lang, profileIndex);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -189,13 +192,12 @@ export function ModuleRadar({
         </button>
       </div>
 
-      {/* Two-Column Desktop Radar + Royal Letter (Stacked on Mobile) */}
+      {/* Two-Column Desktop Radar + Letter (Stacked on Mobile) */}
       <div
         className={`relative z-10 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6 ${
           isFullscreen ? 'mx-auto my-4 w-full max-w-6xl' : ''
         }`}
       >
-        {/* Left Column (7/12): Animated Magic Child Radar & Telemetry */}
         <div className="relative z-20 flex flex-col items-center text-center lg:col-span-7">
           <MagicChildRadarCanvas
             city={childCity}
@@ -224,7 +226,7 @@ export function ModuleRadar({
           </div>
         </div>
 
-        {/* Right Column (5/12): Luminous Sealed Cream Envelope / Parchment Letter + Voice CTA */}
+        {/* Right Column: Envelope / Distinct Sibling Letter + Voice CTA */}
         <div className="space-y-3.5 lg:col-span-5">
           <div>
             {!envelopeOpen ? (
@@ -233,7 +235,6 @@ export function ModuleRadar({
                 onClick={handleOpenEnvelope}
                 className="group relative flex w-full cursor-pointer flex-col items-center overflow-hidden rounded-2xl border-2 border-gold-royal/75 bg-gradient-to-b from-parchment-cream via-parchment-mid to-parchment-edge px-5 pb-6 pt-10 text-center shadow-xl transition-colors hover:border-gold-champagne lg:py-12"
               >
-                {/* Clean top envelope flap lines positioned strictly above text */}
                 <svg
                   viewBox="0 0 400 72"
                   preserveAspectRatio="none"
@@ -257,7 +258,6 @@ export function ModuleRadar({
                     {t.envelopeSubtitle}
                   </p>
 
-                  {/* 3D Crimson Wax Seal on Luminous Envelope */}
                   <div className="animate-float-gentle my-3.5 transition-transform group-hover:scale-105 lg:my-5">
                     <WaxSealIcon className="h-16 w-16 lg:h-20 lg:w-20" label="2026" />
                   </div>
@@ -274,30 +274,22 @@ export function ModuleRadar({
                   <div>
                     <p className="text-xs font-bold text-wax">{entityInfo.authority}</p>
                     <p className="font-display mt-0.5 text-lg font-bold text-night-elevated">
-                      {t.letterSalutation} {childName},
+                      {letterParts.salutation}
                     </p>
                   </div>
                   <WaxSealIcon className="h-12 w-12 shrink-0" label="2026" />
                 </div>
 
                 <div className="mt-3 space-y-2 text-[15px] leading-relaxed text-parchment-body">
-                  <p>
-                    {entityKey === 'reyes' ? t.letterBodyReyes : t.letterBodySanta}{' '}
-                    <strong className="font-semibold text-wax">{achievement}</strong>.
-                  </p>
-                  <p>
-                    {t.letterGiftLine}{' '}
-                    <strong className="font-semibold text-night-elevated">{gift}</strong>.
-                  </p>
-                  <p className="text-parchment-warm">
-                    {entityKey === 'reyes' ? t.letterTraditionReyes : t.letterTraditionSanta}
-                  </p>
+                  <p>{letterParts.body}</p>
+                  <p>{letterParts.giftLine}</p>
+                  <p className="text-parchment-warm">{letterParts.traditionLine}</p>
                   {profile.advice && profile.advice.trim().length > 0 && (
                     <p className="rounded-xl border border-gold-amber/40 bg-parchment-soft px-3 py-2 text-sm italic text-crimson">
                       “{profile.advice.trim()}”
                     </p>
                   )}
-                  <p>{t.letterClosing}</p>
+                  <p>{letterParts.closing}</p>
                 </div>
 
                 <div className="mt-4 flex items-end justify-between border-t border-gold-royal/35 pt-3">
@@ -323,25 +315,32 @@ export function ModuleRadar({
             )}
           </div>
 
-          {/* Prominent Primary Gold CTA */}
+          {/* Primary Crimson Seal Voice CTA */}
           {(voiceNarrator.isSupported() || hasCustomVoice) && (
-            <button
-              type="button"
-              onClick={handleToggleSpeech}
-              className="btn-royal flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm"
-            >
-              {isSpeaking ? (
-                <>
-                  <Square className="h-4 w-4 fill-current" strokeWidth={2} />
-                  <span>{voiceT.stopListening}</span>
-                </>
-              ) : (
-                <>
-                  <Volume2 className="h-4 w-4" strokeWidth={2.2} />
-                  <span>{listenLabel}</span>
-                </>
+            <div className="space-y-1.5">
+              <button
+                type="button"
+                onClick={handleToggleSpeech}
+                className="btn-lacre flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm"
+              >
+                {isSpeaking ? (
+                  <>
+                    <Square className="h-4 w-4 fill-current" strokeWidth={2} />
+                    <span>{voiceT.stopListening}</span>
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="h-4 w-4" strokeWidth={2.2} />
+                    <span>{listenLabel}</span>
+                  </>
+                )}
+              </button>
+              {!isFullscreen && (
+                <p className="text-center text-[11px] leading-snug text-ivory-dim">
+                  {voiceT.customVoiceHint}
+                </p>
               )}
-            </button>
+            </div>
           )}
         </div>
       </div>

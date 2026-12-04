@@ -281,6 +281,32 @@ class VoiceNarratorEngine {
       speakClause(0);
     };
 
+    const startCloudOrBrowserSpeech = async () => {
+      if (this.activeToken !== token) return;
+      // Optional C6 Google Cloud TTS Neural2 (cached per text) -> graceful fallback to Web Speech
+      if (typeof Audio !== 'undefined') {
+        const cloudUrl = await fetchGoogleCloudTtsAudio(text, lang);
+        if (this.activeToken !== token) return;
+        if (cloudUrl) {
+          try {
+            const audio = new Audio(cloudUrl);
+            audio.volume = 1;
+            this.introAudio = audio;
+            audio.addEventListener('ended', () => finish(false));
+            audio.addEventListener('error', () => {
+              this.introAudio = null;
+              void startClauseStory();
+            });
+            await audio.play();
+            return;
+          } catch {
+            this.introAudio = null;
+          }
+        }
+      }
+      await startClauseStory();
+    };
+
     // 1. User-uploaded custom voice audio (via IndexedDB)
     if (customVoiceUrl && typeof Audio !== 'undefined') {
       const voiceMode = loadCustomVoiceMode();
@@ -291,7 +317,7 @@ class VoiceNarratorEngine {
         audio.addEventListener('ended', () => {
           this.introAudio = null;
           if (voiceMode === 'intro') {
-            void startClauseStory();
+            void startCloudOrBrowserSpeech();
           } else {
             finish(false);
           }
@@ -299,7 +325,7 @@ class VoiceNarratorEngine {
         audio.addEventListener('error', () => {
           this.introAudio = null;
           if (this.isSupported()) {
-            void startClauseStory();
+            void startCloudOrBrowserSpeech();
           } else {
             finish(true);
           }
@@ -335,11 +361,11 @@ class VoiceNarratorEngine {
         this.introAudio = audio;
         audio.addEventListener('ended', () => {
           this.introAudio = null;
-          void startClauseStory();
+          void startCloudOrBrowserSpeech();
         });
         audio.addEventListener('error', () => {
           this.introAudio = null;
-          void startClauseStory();
+          void startCloudOrBrowserSpeech();
         });
         await audio.play();
         return;
@@ -348,7 +374,35 @@ class VoiceNarratorEngine {
       }
     }
 
-    await startClauseStory();
+    await startCloudOrBrowserSpeech();
+  }
+}
+
+const ttsCache = new Map<string, string>();
+
+async function fetchGoogleCloudTtsAudio(text: string, lang: Lang): Promise<string | null> {
+  const key = `${lang}:${text}`;
+  const cached = ttsCache.get(key);
+  if (cached) return cached;
+
+  try {
+    const res = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, lang }),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      audioBase64?: string;
+    } | null;
+    if (!data?.ok || !data.audioBase64) return null;
+
+    const dataUrl = `data:audio/mp3;base64,${data.audioBase64}`;
+    ttsCache.set(key, dataUrl);
+    return dataUrl;
+  } catch {
+    return null;
   }
 }
 
@@ -381,9 +435,21 @@ export function buildCertificateSpeech(profile: ChildProfile, lang: Lang): strin
   return `¡Jo, jo, jo! Hola, ${name}, qué alegría saludarte desde mi viejo taller del Polo Norte. Mis renos y yo hemos volado mirando hacia ${city}, muy orgullosos de saber que este año ${achievement}. Llevo apuntado con tinta dorada tu deseo de ${gift}.${adviceSuffix} ¡Sigue teniendo ese corazón tan grande!`;
 }
 
-export function buildLetterSpeech(profile: ChildProfile, lang: Lang): string {
-  const name = (profile.name || (lang === 'es' ? 'Sofía' : 'Emma')).trim();
-  const city = (profile.city || (lang === 'es' ? 'Madrid' : 'London')).trim();
+export interface LetterParagraphs {
+  salutation: string;
+  body: string;
+  giftLine: string;
+  traditionLine: string;
+  closing: string;
+}
+
+export function buildLetterParagraphs(
+  profile: ChildProfile,
+  lang: Lang,
+  variantIndex = 0,
+): LetterParagraphs {
+  const name = (profile.name || (lang === 'es' ? 'Lucía' : 'Emma')).trim();
+  const city = (profile.city || (lang === 'es' ? 'Sevilla' : 'London')).trim();
   const achievement = (
     profile.achievement ||
     (lang === 'es'
@@ -393,17 +459,125 @@ export function buildLetterSpeech(profile: ChildProfile, lang: Lang): string {
   const gift = (
     profile.gift || (lang === 'es' ? 'una sorpresa muy especial' : 'a very special surprise')
   ).trim();
-  const advice = (profile.advice || '').trim();
-  const adviceLine = advice ? ` ${advice}` : '';
   const entity: EntityId = lang === 'en' ? 'santa' : profile.entity;
+  const v = Math.abs(variantIndex) % 4;
 
   if (lang === 'en') {
-    return `Ho, ho, ho! Dearest ${name}, all the way over in ${city}. Sitting here by my warm hearth in the North Pole, the elves and I smiled from ear to ear when we heard that you ${achievement}. I have saved a cozy spot on the sleigh remembering your wish for ${gift}. Don't forget to leave a glass of milk and some cookies beside the tree before you go to sleep.${adviceLine} Sleep soundly tonight, little friend. With love, old Santa Claus.`;
+    const variants: LetterParagraphs[] = [
+      {
+        salutation: `Dearest ${name},`,
+        body: `Sitting by the warm fireplace at the North Pole, the elves and I beamed when we saw the report from ${city}: you ${achievement}.`,
+        giftLine: `I tucked a golden ribbon around our note about ${gift}.`,
+        traditionLine: `Leave a glass of milk and two cookies near the tree before bedtime.`,
+        closing: `Sleep peacefully tonight—we only land once the house is quiet.`,
+      },
+      {
+        salutation: `Hello ${name} in ${city}!`,
+        body: `While checking the northern star maps with Rudolph, we noticed something wonderful about your year: you ${achievement}.`,
+        giftLine: `Our workshop list has a special corner reserved for your wish of ${gift}.`,
+        traditionLine: `Set out a little treat by the stockings and drift off early tonight.`,
+        closing: `Keep shining with that kind heart, my friend.`,
+      },
+      {
+        salutation: `My dear ${name},`,
+        body: `Even from across the snowy rooftops above ${city}, your kindness stood out all year—especially how you ${achievement}.`,
+        giftLine: `Mrs. Claus reminded me twice to check the sleigh compartment for ${gift}.`,
+        traditionLine: `A warm cookie and a carrot for the reindeer will be plenty by the tree.`,
+        closing: `Close your eyes tight and dream big tonight.`,
+      },
+      {
+        salutation: `Warmest greetings, ${name}!`,
+        body: `Before the sleigh lifts off toward ${city}, I wanted to write this personally because I heard you ${achievement}.`,
+        giftLine: `Everything is tagged with your name in our workshop, keeping ${gift} in mind.`,
+        traditionLine: `Hang your stocking, dim the lights, and let the quiet night do the rest.`,
+        closing: `With a big wink from the North Pole, see you before sunrise.`,
+      },
+    ];
+    return variants[v];
   }
 
   if (entity === 'reyes') {
-    return `¡Hola, ${name}, allá en ${city}! Guiados por la estrella más antigua y brillante de Oriente, Melchor, Gaspar y Baltasar hemos visto con enorme emoción que tu gran mérito de este año fue: ${achievement}. Guardamos un rincón muy especial junto a nuestros camellos recordando tu deseo de ${gift}. No olvides dejar tus zapatos limpios junto al árbol y un poco de agua y polvorones o turrón para que nuestros camellos repongan fuerzas esta noche.${adviceLine} Duerme con mucha ilusión, que la magia ya está en camino. Con todo nuestro cariño, los Reyes Magos.`;
+    const variants: LetterParagraphs[] = [
+      {
+        salutation: `Querido/a ${name},`,
+        body: `Desde la ruta de Oriente hemos seguido la estrella hasta ${city}, muy orgullosos de saber que este año ${achievement}.`,
+        giftLine: `Ya anotamos en nuestro pergamino de viaje tu ilusión por ${gift}.`,
+        traditionLine: `No olvides dejar tus zapatos limpios y un poco de agua para los camellos.`,
+        closing: `Duerme pronto esta noche; la comitiva real llega cuando la casa descansa.`,
+      },
+      {
+        salutation: `¡Hola, ${name}, allá en ${city}!`,
+        body: `Mientras preparábamos los cofres junto a Gaspar y Baltasar, nos alegró muchísimo comprobar que ${achievement}.`,
+        giftLine: `Nuestro paje real lleva bien apuntado tu deseo de ${gift}.`,
+        traditionLine: `Pon un par de polvorones o un trocito de turrón junto a tus zapatos antes de acostarte.`,
+        closing: `Que esta noche sueñes en grande; en unas horas pasamos por tu salón.`,
+      },
+      {
+        salutation: `Para nuestro/a gran amigo/a ${name}:`,
+        body: `Las estrellas nos contaron lo bien que te has portado en ${city} y nos emocionó saber que ${achievement}.`,
+        giftLine: `En la caravana hemos guardado sitio preferente recordando ${gift}.`,
+        traditionLine: `Deja un cuenco con agua fresca para los camellos y los zapatos bien ordenados.`,
+        closing: `Cierra los ojos tranquilo/a: la mañana del 6 de enero te espera una sorpresa.`,
+      },
+      {
+        salutation: `Un abrazo desde Oriente, ${name},`,
+        body: `Antes de cruzar los tejados de ${city}, queríamos dedicarte estas líneas porque sabemos que este año ${achievement}.`,
+        giftLine: `Melchor revisó dos veces el equipaje para tener muy presente ${gift}.`,
+        traditionLine: `Recuerda dejar luz tenue en el árbol y tus zapatos listos junto a la puerta.`,
+        closing: `Descansa con alegría; los Reyes Magos nunca olvidan una promesa.`,
+      },
+    ];
+    return variants[v];
   }
 
-  return `¡Jo, jo, jo! Hola, ${name}, allá en ${city}. Aquí, junto al fuego encendido de mi cabaña en el Polo Norte, me llenó el corazón de alegría saber que este año ${achievement}. Ya hemos guardado un hueco muy especial en el trineo recordando tu deseo de ${gift}. No olvides dejar un vaso de leche y unas galletas junto al árbol antes de irte a dormir.${adviceLine} Duerme con ilusión esta noche, que la magia ya está en camino. Un abrazo enorme de tu viejo amigo, Papá Noel.`;
+  const santaEsVariants: LetterParagraphs[] = [
+    {
+      salutation: `Querido/a ${name},`,
+      body: `Junto a la chimenea de mi cabaña, mis elfos y yo sonreímos al ver desde ${city} que este año ${achievement}.`,
+      giftLine: `He guardado un rincón especial en el trineo recordando tu deseo de ${gift}.`,
+      traditionLine: `Deja un vaso de leche y unas galletas junto al árbol antes de dormir.`,
+      closing: `Duerme profundamente esta noche; llegamos en silencio cuando todos descansan.`,
+    },
+    {
+      salutation: `¡Jo, jo, jo! Hola, ${name}:`,
+      body: `Revisando la ruta hacia ${city} con mis renos, nos dio una alegría enorme saber que ${achievement}.`,
+      giftLine: `En mi cuaderno dorado está subrayado tu deseo de ${gift}.`,
+      traditionLine: `Un par de galletas y una zanahoria para Rodolfo serán suficientes junto al árbol.`,
+      closing: `Acuéstate temprano hoy y deja que la noche haga su trabajo.`,
+    },
+    {
+      salutation: `Mi querido/a ${name} en ${city},`,
+      body: `Aunque haya mucha nieve por aquí, nos llegó clarísima la noticia de que este año ${achievement}.`,
+      giftLine: `Mamá Noel me ayudó a revisar la bolsa del trineo pensando en ${gift}.`,
+      traditionLine: `Prepara tus calcetines y un vaso de leche antes de apagar la luz.`,
+      closing: `Sigue teniendo ese corazón tan valiente; nos vemos antes del amanecer.`,
+    },
+    {
+      salutation: `¡Saludos desde el Polo Norte, ${name}!`,
+      body: `Antes de despegar rumbo a ${city}, quise escribirte estas palabras porque sé que ${achievement}.`,
+      giftLine: `Ya llevamos la etiqueta con tu nombre preparada, sin olvidar ${gift}.`,
+      traditionLine: `Deja todo recogido en el salón y ve a la cama con ilusión.`,
+      closing: `Un abrazo enorme de tu viejo amigo que te recuerda todo el año.`,
+    },
+  ];
+  return santaEsVariants[v];
+}
+
+export function buildLetterSpeech(
+  profile: ChildProfile,
+  lang: Lang,
+  variantIndex = 0,
+): string {
+  const parts = buildLetterParagraphs(profile, lang, variantIndex);
+  const advice = (profile.advice || '').trim();
+  const adviceLine = advice ? ` ${advice}` : '';
+  const entity: EntityId = lang === 'en' ? 'santa' : profile.entity;
+  const signOff =
+    lang === 'en'
+      ? 'With love, Santa Claus.'
+      : entity === 'reyes'
+        ? 'Con cariño, Melchor, Gaspar y Baltasar.'
+        : 'Con todo cariño, Papá Noel.';
+
+  return `${parts.salutation} ${parts.body} ${parts.giftLine} ${parts.traditionLine}${adviceLine} ${parts.closing} ${signOff}`;
 }

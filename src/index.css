@@ -66,10 +66,16 @@
   --ivory-text: #f9f5eb;
   --ivory-muted: #c8d2e6;
   --wax-crimson: #8b0000;
+  --wax-lacre: #a31621;
+  --wax-lacre-hover: #b81a26;
+  --wax-lacre-border: rgba(252, 246, 186, 0.35);
+  --wax-lacre-shadow: rgba(2, 6, 18, 0.78);
+  --wax-lacre-shadow-hover: rgba(2, 6, 18, 0.85);
+  --ivory-lacre: #fcf7ee;
   --shadow-deep: #020612;
-  --font-display: 'Cinzel', Georgia, serif;
+  --font-display: 'Fraunces', Georgia, serif;
   --font-script: 'Great Vibes', Georgia, cursive;
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
 @layer base {
@@ -159,6 +165,27 @@
 }
 
 @layer components {
+  .btn-lacre {
+    background-color: var(--wax-lacre);
+    color: var(--ivory-lacre);
+    font-weight: 700;
+    border: 1px solid var(--wax-lacre-border);
+    box-shadow: 0 8px 18px -6px var(--wax-lacre-shadow);
+    transition:
+      transform 160ms cubic-bezier(0.2, 0, 0, 1),
+      background-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .btn-lacre:hover:not(:disabled) {
+    background-color: var(--wax-lacre-hover);
+    box-shadow: 0 12px 24px -6px var(--wax-lacre-shadow-hover);
+  }
+
+  .btn-lacre:active:not(:disabled) {
+    transform: scale(0.98) translateY(1px);
+  }
+
   .btn-royal {
     position: relative;
     overflow: hidden;

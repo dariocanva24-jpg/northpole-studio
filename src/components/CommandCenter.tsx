@@ -1,9 +1,10 @@
-import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
   Crown,
   Globe,
+  Lock,
   LockOpen,
   LogOut,
   Mic,
@@ -17,7 +18,8 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import type { AccessMode, ChildProfile, EntityId, Lang, ModuleId } from '../types/studio';
+import type { AccessMode, AccessTier, ChildProfile, EntityId, Lang, ModuleId } from '../types/studio';
+import { SITE_CONFIG } from '../config/site';
 import { CUSTOM_ACHIEVEMENT_VALUE, TRANSLATIONS } from '../i18n/translations';
 import { royalAudio } from '../utils/audio';
 import {
@@ -33,16 +35,28 @@ import {
 import { voiceNarrator } from '../utils/voiceNarrator';
 import { BottomGoldNav, TopEditorialNav, type NavSectionId } from './BottomGoldNav';
 import { CityAutocompleteInput } from './CityAutocompleteInput';
-import { ModuleCertificate } from './ModuleCertificate';
-import { ModuleNightProof } from './ModuleNightProof';
+import { FooterLegal } from './FooterLegal';
 import { ModuleRadar } from './ModuleRadar';
-import { ModuleVault } from './ModuleVault';
-import { RealWorldRadarMap } from './RealWorldRadarMap';
 import { NorthStarCrest } from './RoyalCrest';
+
+const ModuleCertificate = lazy(() =>
+  import('./ModuleCertificate').then((mod) => ({ default: mod.ModuleCertificate })),
+);
+const ModuleNightProof = lazy(() =>
+  import('./ModuleNightProof').then((mod) => ({ default: mod.ModuleNightProof })),
+);
+const ModuleVault = lazy(() =>
+  import('./ModuleVault').then((mod) => ({ default: mod.ModuleVault })),
+);
+const RealWorldRadarMap = lazy(() =>
+  import('./RealWorldRadarMap').then((mod) => ({ default: mod.RealWorldRadarMap })),
+);
 
 interface CommandCenterProps {
   lang: Lang;
   accessMode: AccessMode;
+  accessTier: AccessTier;
+  maxChildren: number;
   activeTab: ModuleId;
   profiles: ChildProfile[];
   activeProfile: ChildProfile;
@@ -58,11 +72,14 @@ interface CommandCenterProps {
   onRequestUnlock: () => void;
   onLogout: () => void;
   onOpenVerifyUrl: (url: string) => void;
+  onOpenStatus: () => void;
 }
 
 export function CommandCenter({
   lang,
   accessMode,
+  accessTier,
+  maxChildren,
   activeTab,
   profiles,
   activeProfile: profile,
@@ -78,6 +95,7 @@ export function CommandCenter({
   onRequestUnlock,
   onLogout,
   onOpenVerifyUrl,
+  onOpenStatus,
 }: CommandCenterProps) {
   const t = TRANSLATIONS[lang];
   const [profileExpanded, setProfileExpanded] = useState(false);
@@ -230,7 +248,7 @@ export function CommandCenter({
               <NorthStarCrest className="h-7 w-7 shrink-0" />
               <div className="min-w-0">
                 <p className="font-display truncate text-xs font-bold text-gold-champagne lg:text-sm">
-                  NorthPole &amp; Oriente
+                  {SITE_CONFIG.brandName}
                 </p>
                 <div className="flex items-center gap-1.5">
                   {isDemo ? (
@@ -296,10 +314,10 @@ export function CommandCenter({
                 <button
                   type="button"
                   onClick={onRequestUnlock}
-                  className="btn-royal inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs"
+                  className="btn-lacre inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs"
                 >
                   <LockOpen className="h-3 w-3" strokeWidth={2.2} />
-                  <span>HD</span>
+                  <span>{lang === 'es' ? 'Activar' : 'Unlock'}</span>
                 </button>
               )}
 
@@ -386,7 +404,7 @@ export function CommandCenter({
                   );
                 })}
 
-                {profiles.length < 4 ? (
+                {!isDemo && profiles.length < maxChildren ? (
                   <button
                     type="button"
                     onClick={onAddSibling}
@@ -395,9 +413,17 @@ export function CommandCenter({
                     <Plus className="h-3 w-3" strokeWidth={2} />
                     <span>{t.profileBar.addSiblingBtn.replace(/^\+\s*/, '')}</span>
                   </button>
-                ) : (
-                  <span className="text-xs text-ivory-dim">{t.profileBar.maxSiblingsNote}</span>
-                )}
+                ) : !isDemo && profiles.length >= maxChildren ? (
+                  <span className="text-xs text-ivory-dim">
+                    {lang === 'es'
+                      ? maxChildren === 1
+                        ? 'Pase Único: 1 niño'
+                        : `Máximo ${maxChildren} niños en tu pase`
+                      : maxChildren === 1
+                        ? 'Single Pass: 1 child'
+                        : `Up to ${maxChildren} children on your pass`}
+                  </span>
+                ) : null}
 
                 <button
                   type="button"
@@ -415,7 +441,37 @@ export function CommandCenter({
               </div>
             </div>
 
-            {profileExpanded && (
+            {profileExpanded && isDemo && (
+              <div className="border-t border-gold-royal/20 bg-night-deep px-4 py-4">
+                <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-gold-royal/30 bg-night-panel p-4 sm:flex-row sm:items-center">
+                  <div className="space-y-1">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-gold-champagne">
+                      <Lock className="h-3.5 w-3.5" />
+                      <span>
+                        {lang === 'es'
+                          ? 'Ejemplo cerrado: Lucía (7 años, Sevilla)'
+                          : 'Sample profile locked: Emma (7, London)'}
+                      </span>
+                    </p>
+                    <p className="text-xs text-ivory-muted">
+                      {lang === 'es'
+                        ? 'En el modo ejemplo puedes escuchar la voz, abrir el sobre y ver el certificado completo. Activa tu acceso para poner los nombres de tus hijos (hasta 4), subir tu voz y descargar sin marca.'
+                        : 'In sample mode you can hear the voice, open the letter, and inspect the full certificate. Activate access to customize up to 4 children, upload your voice, and export clean PDFs.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onRequestUnlock}
+                    className="btn-lacre inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs"
+                  >
+                    <LockOpen className="h-3.5 w-3.5" />
+                    <span>{lang === 'es' ? 'Activar acceso' : 'Activate access'}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {profileExpanded && !isDemo && (
               <div className="grid grid-cols-1 gap-4 border-t border-gold-royal/20 bg-night-deep px-3.5 pb-4 pt-3 lg:grid-cols-12 lg:gap-6 lg:px-5 lg:py-5">
                 <div className="space-y-3 lg:col-span-6">
                   {lang === 'es' && (
@@ -548,20 +604,28 @@ export function CommandCenter({
 
                     {showParentMap && (
                       <div className="mt-2.5 space-y-1.5">
-                        <RealWorldRadarMap
-                          city={profile.city || (lang === 'es' ? 'Madrid' : 'London')}
-                          lat={profile.cityLat}
-                          lon={profile.cityLon}
-                          entityKey={effectiveEntity}
-                          lang={lang}
-                          onPinCoords={(pinLat, pinLon) =>
-                            updateCityLocation(
-                              profile.city || (lang === 'es' ? 'Madrid' : 'London'),
-                              pinLat,
-                              pinLon,
-                            )
+                        <Suspense
+                          fallback={
+                            <div className="flex h-[240px] items-center justify-center rounded-xl border border-gold-royal/30 bg-night-panel text-xs text-ivory-muted">
+                              {lang === 'es' ? 'Cargando mapa...' : 'Loading map...'}
+                            </div>
                           }
-                        />
+                        >
+                          <RealWorldRadarMap
+                            city={profile.city || (lang === 'es' ? 'Sevilla' : 'London')}
+                            lat={profile.cityLat}
+                            lon={profile.cityLon}
+                            entityKey={effectiveEntity}
+                            lang={lang}
+                            onPinCoords={(pinLat, pinLon) =>
+                              updateCityLocation(
+                                profile.city || (lang === 'es' ? 'Sevilla' : 'London'),
+                                pinLat,
+                                pinLon,
+                              )
+                            }
+                          />
+                        </Suspense>
                         <p className="text-[11px] text-ivory-dim">
                           {lang === 'es'
                             ? 'Haz clic en el mapa para ajustar el punto exacto y pulsa «Listo» arriba antes de mostrarlo al niño.'
@@ -840,41 +904,60 @@ export function CommandCenter({
 
           {/* Active Module Workspace */}
           <section>
-            {activeTab === 'certificate' && (
-              <ModuleCertificate
-                profile={profile}
-                lang={lang}
-                accessMode={accessMode}
-                onRequestUnlock={onRequestUnlock}
-                onOpenVerifyUrl={onOpenVerifyUrl}
-              />
-            )}
-            {activeTab === 'radar' && (
-              <ModuleRadar
-                profile={profile}
-                lang={lang}
-                soundEnabled={soundEnabled}
-                onToggleSound={onToggleSound}
-              />
-            )}
-            {activeTab === 'proof' && (
-              <ModuleNightProof
-                lang={lang}
-                accessMode={accessMode}
-                defaultEntity={profile.entity}
-                onRequestUnlock={onRequestUnlock}
-              />
-            )}
-            {activeTab === 'vault' && (
-              <ModuleVault
-                lang={lang}
-                accessMode={accessMode}
-                profiles={profiles}
-                onRequestUnlock={onRequestUnlock}
-              />
-            )}
+            <Suspense
+              fallback={
+                <div className="card-velvet flex h-48 items-center justify-center rounded-2xl text-xs text-ivory-muted">
+                  {lang === 'es' ? 'Cargando módulo...' : 'Loading module...'}
+                </div>
+              }
+            >
+              {activeTab === 'certificate' && (
+                <ModuleCertificate
+                  profile={profile}
+                  profileIndex={Math.max(
+                    0,
+                    profiles.findIndex((item) => item.id === profile.id),
+                  )}
+                  lang={lang}
+                  accessMode={accessMode}
+                  onRequestUnlock={onRequestUnlock}
+                  onOpenVerifyUrl={onOpenVerifyUrl}
+                />
+              )}
+              {activeTab === 'radar' && (
+                <ModuleRadar
+                  profile={profile}
+                  profileIndex={Math.max(
+                    0,
+                    profiles.findIndex((item) => item.id === profile.id),
+                  )}
+                  lang={lang}
+                  soundEnabled={soundEnabled}
+                  onToggleSound={onToggleSound}
+                />
+              )}
+              {activeTab === 'proof' && (
+                <ModuleNightProof
+                  lang={lang}
+                  accessMode={accessMode}
+                  defaultEntity={profile.entity}
+                  onRequestUnlock={onRequestUnlock}
+                />
+              )}
+              {activeTab === 'vault' && (
+                <ModuleVault
+                  lang={lang}
+                  accessMode={accessMode}
+                  accessTier={accessTier}
+                  profiles={profiles}
+                  onRequestUnlock={onRequestUnlock}
+                />
+              )}
+            </Suspense>
           </section>
         </main>
+
+        <FooterLegal lang={lang} onOpenStatus={onOpenStatus} />
 
         {/* Fixed Metallic Gold Bottom Navigation Bar */}
         <BottomGoldNav active={activeTab} lang={lang} onSelect={handleBottomNav} />

@@ -8,8 +8,8 @@ function getNavItems(lang: Lang): { id: NavSectionId; label: string; icon: typeo
     { id: 'home', label: lang === 'es' ? 'Inicio' : 'Home', icon: Home },
     { id: 'certificate', label: lang === 'es' ? 'Certificado' : 'Certificate', icon: Award },
     { id: 'radar', label: 'Radar', icon: Compass },
-    { id: 'proof', label: lang === 'es' ? 'Pruebas' : 'Proof', icon: ShieldCheck },
-    { id: 'vault', label: lang === 'es' ? 'Bóveda' : 'Vault', icon: BookOpen },
+    { id: 'proof', label: lang === 'es' ? 'Foto' : 'Photo', icon: ShieldCheck },
+    { id: 'vault', label: 'PDFs', icon: BookOpen },
   ];
 }
 

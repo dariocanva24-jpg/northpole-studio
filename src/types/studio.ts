@@ -6,6 +6,16 @@ export type ModuleId = 'certificate' | 'radar' | 'proof' | 'vault';
 
 export type AccessMode = 'locked' | 'demo' | 'unlocked';
 
+export type AccessTier = 'uno' | 'familiar' | 'casa';
+
+export type VerifyReason =
+  | 'ok'
+  | 'missing'
+  | 'invalid'
+  | 'refunded'
+  | 'retry'
+  | 'not_configured';
+
 export interface ChildProfile {
   id: string;
   name: string;
@@ -20,10 +30,9 @@ export interface ChildProfile {
 }
 
 export interface VerificationPayload {
-  name: string;
+  id: string;
+  firstName: string;
   entity: EntityId;
-  city: string;
-  achievement: string;
   lang: Lang;
-  code: string;
+  status: 'valid' | 'retired' | 'demo';
 }

@@ -2,7 +2,11 @@ import type { ChildProfile, EntityId, Lang } from '../types/studio';
 import reyesSpriteUrl from '../assets/reyes-sprite.png';
 import sampleLivingRoomUrl from '../assets/sample-living-room.jpg';
 import santaSpriteUrl from '../assets/santa-sprite.png';
-import { renderCertificateCanvas } from './certificateRenderer';
+import {
+  drawPdfCropMarks,
+  drawVectorQrOnPdfPage,
+  renderCertificateCanvas,
+} from './certificateRenderer';
 
 const A4_W = 595.28;
 const A4_H = 841.89;
@@ -206,12 +210,29 @@ function loadImg(src: string): Promise<HTMLImageElement> {
 async function appendCanvasPageToPdf(
   pdfDoc: Awaited<ReturnType<typeof import('pdf-lib').PDFDocument.create>>,
   canvas: HTMLCanvasElement,
+  rgbFn?: typeof import('pdf-lib').rgb,
+  vectorQrUrl?: string,
 ): Promise<void> {
   const pngDataUrl = canvas.toDataURL('image/png', 1.0);
   const pngBytes = await fetch(pngDataUrl).then((r) => r.arrayBuffer());
   const img = await pdfDoc.embedPng(pngBytes);
   const page = pdfDoc.addPage([A4_W, A4_H]);
   page.drawImage(img, { x: 0, y: 0, width: A4_W, height: A4_H });
+  if (rgbFn) {
+    if (vectorQrUrl) {
+      const sx = A4_W / CANVAS_W;
+      const sy = A4_H / CANVAS_H;
+      drawVectorQrOnPdfPage(
+        page,
+        rgbFn,
+        vectorQrUrl,
+        165 * sx,
+        A4_H - (1285 + 215) * sy,
+        215 * sx,
+      );
+    }
+    drawPdfCropMarks(page, rgbFn, A4_W, A4_H);
+  }
 }
 
 /* ============================================================================
@@ -465,8 +486,8 @@ export async function renderFootprintsCanvas(lang: Lang, isDemo: boolean): Promi
   }
 
   ctx.fillStyle = '#6B5335';
-  ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('NORTHPOLE & ORIENTE STUDIO · ROYAL MAGIC PRINTABLES 2026', CANVAS_W / 2, 1630);
+  ctx.font = '600 15px Inter, sans-serif';
+  ctx.fillText('DOS MAÑANAS · PLANTILLAS DE HUELLAS 2026', CANVAS_W / 2, 1630);
 
   if (isDemo) drawDemoWatermarkCanvas(ctx, lang);
   return canvas;
@@ -661,8 +682,8 @@ export async function renderGiftTagsCanvas(lang: Lang, isDemo: boolean): Promise
 
   ctx.fillStyle = '#6B5335';
   ctx.textAlign = 'center';
-  ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('NORTHPOLE & ORIENTE STUDIO · ROYAL GIFT TAGS 2026', CANVAS_W / 2, 1630);
+  ctx.font = '600 15px Inter, sans-serif';
+  ctx.fillText('DOS MAÑANAS · ETIQUETAS 2026', CANVAS_W / 2, 1630);
 
   if (isDemo) drawDemoWatermarkCanvas(ctx, lang);
   return canvas;
@@ -788,11 +809,11 @@ export async function renderGamesGuideCanvas(lang: Lang, isDemo: boolean): Promi
         ];
 
   const colW = 498;
-  const cardH = 236;
+  const cardH = 192;
   const startX = 110;
-  const startY = 264;
+  const startY = 258;
   const gapX = 24;
-  const gapY = 22;
+  const gapY = 16;
 
   games.forEach(([title, desc], idx) => {
     const col = idx % 2;
@@ -815,25 +836,67 @@ export async function renderGamesGuideCanvas(lang: Lang, isDemo: boolean): Promi
     ctx.roundRect(x + 6, y + 6, colW - 12, cardH - 12, 12);
     ctx.stroke();
 
-    drawGameBadgeIcon(ctx, x + 46, y + 46, idx);
+    drawGameBadgeIcon(ctx, x + 42, y + 42, idx);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#7A121C';
-    ctx.font = '700 20px Cinzel, Georgia, serif';
-    ctx.fillText(title, x + 86, y + 46, colW - 106);
+    ctx.font = '700 19px Cinzel, Georgia, serif';
+    ctx.fillText(title, x + 80, y + 42, colW - 98);
 
     ctx.fillStyle = '#2B2118';
-    ctx.font = '500 22px "Cormorant Garamond", Georgia, serif';
-    wrapLines(ctx, desc, colW - 56).forEach((ln, li) => {
-      ctx.fillText(ln, x + 28, y + 106 + li * 30);
+    ctx.font = '500 20px "Cormorant Garamond", Georgia, serif';
+    wrapLines(ctx, desc, colW - 52).forEach((ln, li) => {
+      ctx.fillText(ln, x + 26, y + 92 + li * 26);
+    });
+  });
+
+  // C7 & Offer.md: Print quality guide + "What to say if your child asks"
+  const guideY = 1312;
+  ctx.fillStyle = 'rgba(18, 32, 58, 0.06)';
+  ctx.strokeStyle = '#C59B27';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(startX, guideY, CANVAS_W - 220, 275, 16);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#7A121C';
+  ctx.font = '700 19px Cinzel, Georgia, serif';
+  ctx.fillText(
+    lang === 'es'
+      ? 'GUÍA DE IMPRESIÓN Y QUÉ DECIR SI PREGUNTA'
+      : 'PRINTING GUIDE & WHAT TO SAY IF THEY ASK',
+    startX + 26,
+    guideY + 34,
+  );
+
+  ctx.fillStyle = '#12203A';
+  ctx.font = '600 19px Inter, sans-serif';
+  const tips =
+    lang === 'es'
+      ? [
+          '• Papel: 120 a 160 g/m². En folio normal, elige calidad «Alta» y escala «Tamaño real (100%)», nunca «Ajustar a página».',
+          '• ¿Cómo llegó el certificado?: «Lo dejaron junto al árbol anoche y al escanear el código sale solo tu nombre.»',
+          '• ¿Por qué no vimos el trineo / camellos?: «Solo pasan cuando toda la casa está en silencio y dormida.»',
+        ]
+      : [
+          '• Paper: 120–160 gsm cardstock. On regular paper, select "High" quality and "Actual size (100%)" — never "Fit to page".',
+          '• How did the certificate arrive?: "It was left near the tree last night, and scanning the code confirms your name."',
+          '• Why didn’t we hear the sleigh?: "Magic only arrives once the whole house is quiet and fast asleep."',
+        ];
+  tips.forEach((tip, i) => {
+    const wrapped = wrapLines(ctx, tip, CANVAS_W - 275);
+    wrapped.forEach((ln, li) => {
+      ctx.fillText(ln, startX + 26, guideY + 76 + i * 62 + li * 24);
     });
   });
 
   ctx.fillStyle = '#6B5335';
   ctx.textAlign = 'center';
-  ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('NORTHPOLE & ORIENTE STUDIO · FAMILY GAMES KEEPSAKE 2026', CANVAS_W / 2, 1630);
+  ctx.font = '600 15px Inter, sans-serif';
+  ctx.fillText('DOS MAÑANAS · GUÍA FAMILIAR E IMPRESIÓN 2026', CANVAS_W / 2, 1630);
 
   if (isDemo) drawDemoWatermarkCanvas(ctx, lang);
   return canvas;
@@ -1002,8 +1065,8 @@ export async function renderLuxuryNightProofAlbumCanvas(
   );
 
   ctx.fillStyle = '#6B5335';
-  ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('NORTHPOLE & ORIENTE STUDIO · ARCHIVE 2026', CANVAS_W / 2, 1630);
+  ctx.font = '600 15px Inter, sans-serif';
+  ctx.fillText('DOS MAÑANAS · ARCHIVO FAMILIAR 2026', CANVAS_W / 2, 1630);
 
   if (isDemo) drawDemoWatermarkCanvas(ctx, lang);
   return canvas;
@@ -1013,38 +1076,38 @@ export async function renderLuxuryNightProofAlbumCanvas(
  * PUBLIC PDF EXPORTERS
  * ============================================================================ */
 export async function downloadFootprintsPdf(lang: Lang, isDemo: boolean): Promise<void> {
-  const { PDFDocument } = await import('pdf-lib');
+  const { PDFDocument, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create();
   const canvas = await renderFootprintsCanvas(lang, isDemo);
-  await appendCanvasPageToPdf(doc, canvas);
+  await appendCanvasPageToPdf(doc, canvas, rgb);
   const bytes = await doc.save();
   triggerPdfDownload(
     bytes,
-    lang === 'es' ? 'huellas-magicas-lujo-2026.pdf' : 'magic-boot-stencils-2026.pdf',
+    lang === 'es' ? 'huellas-dos-mananas-2026.pdf' : 'magic-boot-stencils-2026.pdf',
   );
 }
 
 export async function downloadGiftTagsPdf(lang: Lang, isDemo: boolean): Promise<void> {
-  const { PDFDocument } = await import('pdf-lib');
+  const { PDFDocument, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create();
   const canvas = await renderGiftTagsCanvas(lang, isDemo);
-  await appendCanvasPageToPdf(doc, canvas);
+  await appendCanvasPageToPdf(doc, canvas, rgb);
   const bytes = await doc.save();
   triggerPdfDownload(
     bytes,
-    lang === 'es' ? 'etiquetas-postales-lujo-2026.pdf' : 'royal-postcard-tags-2026.pdf',
+    lang === 'es' ? 'etiquetas-dos-mananas-2026.pdf' : 'gift-tags-dos-mananas-2026.pdf',
   );
 }
 
 export async function downloadGamesGuidePdf(lang: Lang, isDemo: boolean): Promise<void> {
-  const { PDFDocument } = await import('pdf-lib');
+  const { PDFDocument, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create();
   const canvas = await renderGamesGuideCanvas(lang, isDemo);
-  await appendCanvasPageToPdf(doc, canvas);
+  await appendCanvasPageToPdf(doc, canvas, rgb);
   const bytes = await doc.save();
   triggerPdfDownload(
     bytes,
-    lang === 'es' ? 'guia-juegos-lujo-2026.pdf' : 'christmas-games-guide-2026.pdf',
+    lang === 'es' ? 'guia-impresion-y-juegos-2026.pdf' : 'printing-and-games-guide-2026.pdf',
   );
 }
 
@@ -1053,40 +1116,40 @@ export async function downloadFullLuxuryPackPdf(
   lang: Lang,
   isDemo: boolean,
 ): Promise<void> {
-  const { PDFDocument } = await import('pdf-lib');
+  const { PDFDocument, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create();
   const list = profiles.length > 0 ? profiles : [];
 
-  // 1. Official Certificate for every sibling profile
+  // 1. Certificate for every child profile with crisp vector QR & crop marks
   for (const child of list) {
     const certCanvas = document.createElement('canvas');
-    await renderCertificateCanvas(certCanvas, child, lang, isDemo);
-    await appendCanvasPageToPdf(doc, certCanvas);
+    const registered = await renderCertificateCanvas(certCanvas, child, lang, isDemo);
+    await appendCanvasPageToPdf(doc, certCanvas, rgb, registered.verifyUrl);
   }
 
-  // 2. Luxury Framed Polaroid Night Proof Page
+  // 2. Framed Night Photo Composite Page
   const primaryEntity: EntityId =
     lang === 'en' ? 'santa' : list[0]?.entity === 'reyes' ? 'reyes' : 'santa';
   const proofCanvas = await renderLuxuryNightProofAlbumCanvas(primaryEntity, lang, isDemo);
-  await appendCanvasPageToPdf(doc, proofCanvas);
+  await appendCanvasPageToPdf(doc, proofCanvas, rgb);
 
   // 3. Magic Footprints
   const footprintsCanvas = await renderFootprintsCanvas(lang, isDemo);
-  await appendCanvasPageToPdf(doc, footprintsCanvas);
+  await appendCanvasPageToPdf(doc, footprintsCanvas, rgb);
 
-  // 4. 8 Luxury Postcard Gift Tags
+  // 4. 8 Gift Tags
   const tagsCanvas = await renderGiftTagsCanvas(lang, isDemo);
-  await appendCanvasPageToPdf(doc, tagsCanvas);
+  await appendCanvasPageToPdf(doc, tagsCanvas, rgb);
 
-  // 5. Christmas Games Guide
+  // 5. Printing & Games Guide
   const gamesCanvas = await renderGamesGuideCanvas(lang, isDemo);
-  await appendCanvasPageToPdf(doc, gamesCanvas);
+  await appendCanvasPageToPdf(doc, gamesCanvas, rgb);
 
   const bytes = await doc.save();
   triggerPdfDownload(
     bytes,
     lang === 'es'
-      ? 'pack-familiar-royal-magic-2026.pdf'
-      : 'royal-magic-family-pack-2026.pdf',
+      ? 'pack-familiar-dos-mananas-2026.pdf'
+      : 'dos-mananas-family-pack-2026.pdf',
   );
 }

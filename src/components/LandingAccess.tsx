@@ -1,17 +1,31 @@
 import { useState } from 'react';
-import { Award, BookOpen, Compass, LockOpen, Play, ShieldCheck } from 'lucide-react';
-import type { Lang, ModuleId } from '../types/studio';
+import {
+  Award,
+  BookOpen,
+  Check,
+  Compass,
+  ExternalLink,
+  KeyRound,
+  LockOpen,
+  Play,
+  ShieldCheck,
+} from 'lucide-react';
+import type { AccessTier, Lang, ModuleId, VerifyReason } from '../types/studio';
+import { getTierPriceLabel, isEarlyBirdActive, SITE_CONFIG } from '../config/site';
 import { TRANSLATIONS } from '../i18n/translations';
-import { verifyAccessCode } from '../utils/auth';
+import { trackEvent } from '../utils/analytics';
+import { verifyAccessCode, type LicenseVerifyResult } from '../utils/auth';
 import { BottomGoldNav, TopEditorialNav, type NavSectionId } from './BottomGoldNav';
+import { FooterLegal } from './FooterLegal';
 import { MagicChildRadarCanvas } from './MagicChildRadarCanvas';
-import { BaroqueFlourish, NorthStarCrest, RoyalHeraldicCrest } from './RoyalCrest';
+import { NorthStarCrest } from './RoyalCrest';
 
 interface LandingAccessProps {
   lang: Lang;
   onChangeLang: (lang: Lang) => void;
-  onUnlock: (code: string) => Promise<void>;
+  onUnlock: (result: LicenseVerifyResult) => void;
   onStartDemo: (initialTab?: ModuleId) => void;
+  onOpenStatus: () => void;
 }
 
 export function LandingAccess({
@@ -19,42 +33,99 @@ export function LandingAccess({
   onChangeLang,
   onUnlock,
   onStartDemo,
+  onOpenStatus,
 }: LandingAccessProps) {
   const t = TRANSLATIONS[lang];
+  const [selectedTier, setSelectedTier] = useState<AccessTier>('familiar');
+  const [showKeyForm, setShowKeyForm] = useState(false);
   const [code, setCode] = useState('');
-  const [error, setError] = useState(false);
+  const [errorReason, setErrorReason] = useState<VerifyReason | null>(null);
   const [loading, setLoading] = useState(false);
+  const [checkoutNotice, setCheckoutNotice] = useState(false);
+
+  const isEs = lang === 'es';
+  const earlyBird = isEarlyBirdActive();
 
   const handleCodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setError(false);
-    const ok = await verifyAccessCode(code);
+    setErrorReason(null);
+    const result = await verifyAccessCode(code, true);
     setLoading(false);
-    if (ok) {
-      await onUnlock(code);
+    if (result.ok) {
+      trackEvent('license_activated', { tier: result.tier || 'familiar', source: 'landing' });
+      onUnlock(result);
     } else {
-      setError(true);
+      setErrorReason(result.reason);
     }
   };
 
   const handleNavSelect = (section: NavSectionId) => {
     if (section === 'home') return;
+    trackEvent('demo_start', { tab: section });
     onStartDemo(section);
   };
 
-  const modules = [
+  const handleStartSample = () => {
+    trackEvent('demo_start', { tab: 'radar' });
+    onStartDemo('radar');
+  };
+
+  const handleBuyClick = () => {
+    trackEvent('checkout_click', { tier: selectedTier, source: 'landing' });
+    const url = SITE_CONFIG.tiers[selectedTier].checkoutUrl;
+    if (!url) {
+      setCheckoutNotice(true);
+      return;
+    }
+    setCheckoutNotice(false);
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const getErrorText = (reason: VerifyReason): string => {
+    if (reason === 'refunded') return t.landing.refundedCode;
+    if (reason === 'retry') return t.landing.retryCode;
+    if (reason === 'not_configured') return t.landing.notConfiguredCode;
+    return t.landing.invalidCode;
+  };
+
+  const tierCards: { id: AccessTier; title: string; subtitle: string; badge?: string }[] = [
     {
-      id: 'certificate' as ModuleId,
-      icon: Award,
-      title: t.landing.modules.certTitle,
-      desc: t.landing.modules.certDesc,
+      id: 'uno',
+      title: isEs ? 'Pase Único (1 niño)' : 'Single Pass (1 child)',
+      subtitle: isEs
+        ? '1 niño · 1 casa · Navidad y Reyes · QR + radar + voz'
+        : '1 child · 1 home · Dec 25 & Jan 6 · QR + radar + voice',
     },
+    {
+      id: 'familiar',
+      title: isEs ? 'Pase Familiar (4 niños)' : 'Family Pass (4 kids)',
+      badge: isEs ? (earlyBird ? 'Oferta hasta 10/12' : 'Recomendado') : 'Recommended',
+      subtitle: isEs
+        ? 'Hasta 4 niños · 1 casa · Navidad y Reyes + imprimibles A4'
+        : 'Up to 4 kids · 1 home · Dec 25 & Jan 6 + printable PDFs',
+    },
+    {
+      id: 'casa',
+      title: isEs ? 'Pase Casa Grande (8 niños)' : 'Big House Pass (8 kids)',
+      subtitle: isEs
+        ? 'Hasta 8 niños en 2 casas · ideal abuelos + imprimibles A4'
+        : 'Up to 8 kids across 2 homes · grandparents + printable PDFs',
+    },
+  ];
+
+  const modules = [
     {
       id: 'radar' as ModuleId,
       icon: Compass,
       title: t.landing.modules.radarTitle,
       desc: t.landing.modules.radarDesc,
+    },
+    {
+      id: 'certificate' as ModuleId,
+      icon: Award,
+      title: t.landing.modules.certTitle,
+      desc: t.landing.modules.certDesc,
     },
     {
       id: 'proof' as ModuleId,
@@ -73,12 +144,12 @@ export function LandingAccess({
   return (
     <div className="relative z-10 flex min-h-[100dvh] w-full flex-col items-center justify-center sm:px-4">
       <div className="app-mobile-shell flex flex-col justify-between overflow-hidden">
-        {/* Desktop Top Editorial Bar */}
-        <header className="hidden items-center justify-between gap-4 border-b border-gold-royal/20 bg-night-deep/95 px-6 py-3.5 lg:flex">
+        {/* Top Bar (Mobile + Desktop) */}
+        <header className="flex items-center justify-between gap-3 border-b border-gold-royal/20 bg-night-deep/95 px-4 py-3 lg:px-6 lg:py-3.5">
           <div className="flex items-center gap-2.5">
             <NorthStarCrest className="h-7 w-7 shrink-0" />
             <span className="font-display text-sm font-bold text-gold-champagne">
-              NorthPole &amp; Oriente
+              {SITE_CONFIG.brandName}
             </span>
           </div>
 
@@ -114,130 +185,198 @@ export function LandingAccess({
           </div>
         </header>
 
-        {/* Responsive Main: Centered on Mobile, Two-Column Editorial Studio on Desktop */}
-        <main className="flex flex-1 items-center px-6 pb-8 pt-8 lg:px-10 lg:py-10">
-          <div className="mx-auto grid w-full grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
-            {/* Left Column: Access Form & Actions */}
-            <div className="flex flex-col items-center text-center lg:col-span-5 lg:items-start lg:text-left">
-              <RoyalHeraldicCrest className="h-24 w-28 lg:h-20 lg:w-24" />
+        {/* Responsive Main: Mobile-First Heroic CTA Above the Fold -> Two-Column Desktop */}
+        <main className="flex-1 px-5 pb-8 pt-6 lg:px-10 lg:py-9">
+          <div className="mx-auto grid w-full grid-cols-1 items-start gap-7 lg:grid-cols-12 lg:gap-10">
+            {/* Left Column: Clear Offer, Single Primary Action, Pricing Ladder & Key Input */}
+            <div className="flex flex-col items-start text-left lg:col-span-6">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-royal/40 bg-night-panel px-3 py-1 text-[11px] font-semibold text-gold-champagne">
+                {t.landing.badge}
+              </span>
 
-              <h1 className="font-display mt-3 text-[26px] leading-[1.15] font-bold text-ivory lg:text-4xl">
-                {t.brandTitle}
+              <h1 className="font-display mt-3 text-[26px] leading-[1.15] font-bold text-ivory sm:text-3xl lg:text-4xl">
+                {t.landing.heroTitle}
               </h1>
-              <p className="mt-2 text-base font-medium text-ivory-warm lg:text-lg">
-                {t.brandSubtitle}
-              </p>
-              <p className="mt-2.5 hidden max-w-md text-sm leading-relaxed text-ivory-muted lg:block">
+              <p className="mt-2.5 text-sm leading-relaxed text-ivory-muted lg:text-base">
                 {t.landing.heroSubtitle}
               </p>
 
-              {/* Mobile ES | EN Selector */}
-              <div
-                className="mt-5 inline-flex items-center gap-2 text-xs font-bold lg:hidden"
-                role="group"
-                aria-label={t.langSwitchLabel}
-              >
-                <button
-                  type="button"
-                  onClick={() => onChangeLang('es')}
-                  className={`cursor-pointer rounded-md px-2.5 py-1 transition-colors ${
-                    lang === 'es'
-                      ? 'border border-gold-royal/80 bg-gold-royal/20 text-gold-champagne'
-                      : 'text-ivory-dim hover:text-ivory'
-                  }`}
-                >
-                  ES
-                </button>
-                <span className="text-gold-royal/50">|</span>
-                <button
-                  type="button"
-                  onClick={() => onChangeLang('en')}
-                  className={`cursor-pointer rounded-md px-2.5 py-1 transition-colors ${
-                    lang === 'en'
-                      ? 'border border-gold-royal/80 bg-gold-royal/20 text-gold-champagne'
-                      : 'text-ivory-dim hover:text-ivory'
-                  }`}
-                >
-                  EN
-                </button>
+              {/* Trust & Risk Reversal Pills Above the Fold */}
+              <div className="mt-3.5 flex flex-wrap gap-2 text-[11px] font-semibold">
+                <span className="rounded-full border border-mint-border/40 bg-mint-well px-2.5 py-1 text-mint-live">
+                  {t.landing.noSubPill}
+                </span>
+                <span className="rounded-full border border-gold-royal/35 bg-night-panel px-2.5 py-1 text-ivory-warm">
+                  {t.landing.guaranteePill}
+                </span>
+                <span className="rounded-full border border-gold-royal/35 bg-night-panel px-2.5 py-1 text-ivory-muted">
+                  PayPal, Card, Apple Pay
+                </span>
               </div>
 
-              {/* Code Input Framed by Symmetrical Baroque Gold Filigrees */}
-              <form onSubmit={handleCodeSubmit} className="mt-7 w-full max-w-md space-y-4">
-                <div className="flex flex-col items-center lg:items-stretch">
-                  <BaroqueFlourish className="mb-1.5 h-5 w-60 opacity-90 lg:mx-auto" />
+              {/* Primary CTA Above the Fold: Try Free Sample (Radar + Voice + Certificate) */}
+              <div className="mt-5 w-full space-y-2">
+                <button
+                  type="button"
+                  onClick={handleStartSample}
+                  className="btn-lacre flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm"
+                >
+                  <Play className="h-4 w-4 fill-current" />
+                  <span>{t.landing.demoBtn}</span>
+                </button>
+                <p className="text-center text-xs text-ivory-dim lg:text-left">
+                  {t.landing.demoHint}
+                </p>
+              </div>
 
-                  <div className="w-full rounded-2xl border border-gold-royal/65 bg-night-void/80 px-3 py-1">
-                    <input
-                      id="access-code-input"
-                      type="text"
-                      value={code}
-                      onChange={(e) => {
-                        setCode(e.target.value);
-                        if (error) setError(false);
-                      }}
-                      placeholder={t.landing.codePlaceholder}
-                      aria-label={t.landing.codeLabel}
-                      className="h-11 w-full bg-transparent text-center text-base font-medium text-gold-champagne placeholder:text-ivory-sand/80 focus:outline-none"
-                    />
-                  </div>
-
-                  <BaroqueFlourish flip className="mt-1.5 h-5 w-60 opacity-90 lg:mx-auto" />
+              {/* 3-Tier Pricing Ladder + Direct Checkout */}
+              <div className="mt-5 w-full space-y-2.5 rounded-2xl border border-gold-royal/30 bg-night-panel/80 p-3.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-gold-champagne">
+                    {isEs ? 'Elige tu opción (pago único):' : 'Choose your option (one-time):'}
+                  </span>
+                  <span className="text-[11px] text-ivory-dim">{t.landing.speedPill}</span>
                 </div>
 
-                {error && (
-                  <p className="rounded-xl border border-crimson-border/60 bg-crimson-alert/30 px-3 py-2 text-xs leading-relaxed text-crimson-ink">
-                    {t.landing.invalidCode}
-                  </p>
-                )}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {tierCards.map((tier) => {
+                    const active = selectedTier === tier.id;
+                    const priceLabel = getTierPriceLabel(tier.id, lang);
+                    return (
+                      <button
+                        key={tier.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedTier(tier.id);
+                          setCheckoutNotice(false);
+                        }}
+                        className={`flex cursor-pointer flex-col justify-between rounded-xl border p-2.5 text-left transition-colors ${
+                          active
+                            ? 'border-gold-champagne bg-night-elevated'
+                            : 'border-gold-royal/25 bg-night-void/60 hover:border-gold-royal/55'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-1">
+                          <span className="text-xs font-bold text-ivory">{tier.title}</span>
+                          {active && <Check className="h-3.5 w-3.5 shrink-0 text-gold-champagne" />}
+                        </div>
+                        <p className="mt-1 text-base font-bold text-gold-champagne">
+                          {priceLabel}
+                          {tier.id === 'familiar' && earlyBird && (
+                            <span className="ml-1.5 text-[11px] font-normal text-ivory-dim line-through">
+                              {isEs ? '14,90 €' : '$16.90'}
+                            </span>
+                          )}
+                        </p>
+                        {tier.badge && (
+                          <span className="mt-1 inline-block text-[10px] font-semibold text-mint-live">
+                            {tier.badge}
+                          </span>
+                        )}
+                        <p className="mt-1 text-[11px] leading-snug text-ivory-dim">
+                          {tier.subtitle}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
 
                 <button
-                  type="submit"
-                  disabled={loading || !code.trim()}
-                  className="btn-royal flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full text-sm disabled:cursor-not-allowed disabled:opacity-90"
+                  type="button"
+                  onClick={handleBuyClick}
+                  className="btn-secondary flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border-gold-royal/60 px-4 text-xs font-semibold text-gold-champagne"
                 >
-                  <LockOpen className="h-4 w-4" strokeWidth={2.2} />
-                  <span>{t.landing.unlockBtn}</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>
+                    {isEs
+                      ? `Comprar en Gumroad (${getTierPriceLabel(selectedTier, lang)})`
+                      : `Buy on Gumroad (${getTierPriceLabel(selectedTier, lang)})`}
+                  </span>
                 </button>
-              </form>
 
-              <button
-                type="button"
-                onClick={() => onStartDemo('certificate')}
-                className="btn-secondary mt-3.5 flex h-12 w-full max-w-md cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold text-ivory"
-              >
-                <Play className="h-3.5 w-3.5 text-gold-champagne" strokeWidth={2} />
-                <span>{t.landing.demoBtn}</span>
-              </button>
+                {checkoutNotice && (
+                  <p className="rounded-lg border border-gold-royal/30 bg-night-void px-3 py-2 text-[11px] text-ivory-muted">
+                    {isEs
+                      ? 'Enlace de Gumroad pendiente de configurar (VITE_GUMROAD_URL_UNO / _FAMILIAR / _CASA en Cloudflare Pages). Mientras tanto puedes probar el ejemplo gratis arriba.'
+                      : 'Gumroad checkout URL pending setup (VITE_GUMROAD_URL_UNO / _FAMILIAR / _CASA in Cloudflare Pages). You can try the free sample above right now.'}
+                  </p>
+                )}
+              </div>
 
-              <p className="mt-4 text-xs leading-relaxed text-ivory-dim">
-                {t.landing.priceTag.replace(/ · /g, ', ')}
-                <br />
-                {t.landing.speedPill.replace(/ · /g, ', ')}
-              </p>
+              {/* Secondary: Existing Buyer License Activation */}
+              <div className="mt-4 w-full">
+                {!showKeyForm ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowKeyForm(true)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-ivory-muted underline decoration-gold-royal/50 underline-offset-4 hover:text-gold-champagne"
+                  >
+                    <KeyRound className="h-3.5 w-3.5 text-gold-royal" />
+                    <span>{t.landing.alreadyBoughtTitle}</span>
+                  </button>
+                ) : (
+                  <form
+                    onSubmit={handleCodeSubmit}
+                    className="space-y-2.5 rounded-xl border border-gold-royal/30 bg-night-panel/70 p-3"
+                  >
+                    <label
+                      htmlFor="access-code-input"
+                      className="block text-xs font-semibold text-gold-champagne"
+                    >
+                      {t.landing.codeLabel}
+                    </label>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <input
+                        id="access-code-input"
+                        type="text"
+                        value={code}
+                        onChange={(e) => {
+                          setCode(e.target.value);
+                          if (errorReason) setErrorReason(null);
+                        }}
+                        placeholder={t.landing.codePlaceholder}
+                        className="input-royal h-11 flex-1 px-3 text-sm"
+                      />
+                      <button
+                        type="submit"
+                        disabled={loading || !code.trim()}
+                        className="btn-royal flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-4 text-xs disabled:opacity-50"
+                      >
+                        <LockOpen className="h-3.5 w-3.5" />
+                        <span>{t.landing.unlockBtn}</span>
+                      </button>
+                    </div>
+                    {errorReason && (
+                      <p className="rounded-lg border border-crimson-border/60 bg-crimson-alert/30 px-3 py-2 text-xs text-crimson-ink">
+                        {getErrorText(errorReason)}
+                      </p>
+                    )}
+                  </form>
+                )}
+              </div>
             </div>
 
-            {/* Right Column (Desktop Only): Live Vector Radar Showcase + 4 Studio Tools */}
-            <div className="hidden space-y-4 lg:col-span-7 lg:block">
-              <div className="card-velvet rounded-2xl p-4">
+            {/* Right Column: Live Vector Radar Preview + 4 Studio Features */}
+            <div className="space-y-4 lg:col-span-6">
+              <div className="card-velvet rounded-2xl p-3.5 sm:p-4">
                 <MagicChildRadarCanvas
-                  city={lang === 'es' ? 'Madrid' : 'London'}
-                  lat={lang === 'es' ? 40.4168 : 51.5072}
-                  lon={lang === 'es' ? -3.7038 : -0.1276}
+                  city={lang === 'es' ? 'Sevilla' : 'London'}
+                  lat={lang === 'es' ? 37.3891 : 51.5072}
+                  lon={lang === 'es' ? -5.9845 : -0.1276}
                   entityKey={lang === 'es' ? 'reyes' : 'santa'}
                   lang={lang}
                   isFullscreen
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {modules.map((mod) => {
                   const Icon = mod.icon;
                   return (
                     <button
                       key={mod.id}
                       type="button"
-                      onClick={() => onStartDemo(mod.id)}
+                      onClick={() => handleNavSelect(mod.id)}
                       className="card-velvet flex cursor-pointer items-start gap-3 rounded-xl p-3.5 text-left transition-colors hover:border-gold-champagne/65"
                     >
                       <Icon
@@ -257,6 +396,9 @@ export function LandingAccess({
             </div>
           </div>
         </main>
+
+        {/* Legal, Support & Guarantee Footer (C8) */}
+        <FooterLegal lang={lang} onOpenStatus={onOpenStatus} />
 
         {/* Fixed Metallic Gold Bottom Navigation Bar (Mobile / Tablet) */}
         <BottomGoldNav active="home" lang={lang} onSelect={handleNavSelect} />

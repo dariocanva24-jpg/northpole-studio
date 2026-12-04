@@ -1,37 +1,87 @@
 import QRCode from 'qrcode';
 import type { ChildProfile, EntityId, Lang } from '../types/studio';
 import { TRANSLATIONS } from '../i18n/translations';
+import { loadSessionToken } from './auth';
 
-export function buildVerifyUrl(profile: ChildProfile, lang: Lang): string {
-  const effectiveEntity: EntityId = lang === 'en' ? 'santa' : profile.entity;
-  const params = new URLSearchParams({
-    verify: '1',
-    name: (profile.name || (lang === 'es' ? 'Sofía' : 'Emma')).trim(),
-    entity: effectiveEntity,
-    city: (profile.city || (lang === 'es' ? 'Madrid' : 'London')).trim(),
-    ach: (
-      profile.achievement ||
-      (lang === 'es'
-        ? 'aprendió a montar en bici sin ruedines'
-        : 'learned to ride a bike without training wheels')
-    ).trim(),
-    lang,
-    code: `NP26-${Math.abs(hashString(profile.name + profile.city)).toString(36).toUpperCase().slice(0, 6).padEnd(6, 'X')}`,
-  });
-  const base =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}${window.location.pathname}`
-      : 'https://northpole-oriente.app/';
-  return `${base}?${params.toString()}`;
+export interface RegisteredCertificateResult {
+  verifyUrl: string;
+  certId: string | null;
 }
 
-function hashString(str: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
+export async function registerCertificateVerifyUrl(
+  profile: ChildProfile,
+  lang: Lang,
+  isDemo: boolean,
+  childIndex = 0,
+): Promise<RegisteredCertificateResult> {
+  const origin =
+    typeof window !== 'undefined' ? window.location.origin : 'https://dosmananas.com';
+
+  if (isDemo) {
+    return {
+      verifyUrl: `${origin}/?demo_qr=1&lang=${lang}`,
+      certId: null,
+    };
   }
-  return h;
+
+  const effectiveEntity: EntityId = lang === 'en' ? 'santa' : profile.entity;
+  const firstName = (profile.name || (lang === 'es' ? 'Lucía' : 'Emma'))
+    .trim()
+    .split(/\s+/)[0];
+  const sessionToken = loadSessionToken();
+
+  try {
+    const res = await fetch('/api/cert', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...(sessionToken ? { sessionToken } : {}),
+        firstName,
+        lang,
+        entity: effectiveEntity,
+        childSlot: profile.id || `slot-${childIndex}`,
+        childIndex,
+      }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { ok?: boolean; id?: string; verifyPath?: string };
+      if (data.ok && data.id && data.verifyPath) {
+        return {
+          verifyUrl: `${origin}${data.verifyPath}`,
+          certId: data.id,
+        };
+      }
+    }
+  } catch {
+    // fallback cleanly below when offline
+  }
+
+  const params = new URLSearchParams({
+    v: 'local',
+    fn: firstName,
+    lang,
+  });
+  return {
+    verifyUrl: `${origin}/?${params.toString()}`,
+    certId: null,
+  };
+}
+
+export async function retireCertificateRecord(certId: string): Promise<boolean> {
+  if (!certId) return false;
+  const sessionToken = loadSessionToken();
+  try {
+    const res = await fetch(`/api/cert/${encodeURIComponent(certId)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(sessionToken ? { sessionToken } : {}),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 function wrapTextLines(
@@ -167,7 +217,8 @@ export async function renderCertificateCanvas(
   profile: ChildProfile,
   lang: Lang,
   isDemo: boolean,
-): Promise<string> {
+  childIndex = 0,
+): Promise<RegisteredCertificateResult> {
   if (typeof document !== 'undefined' && document.fonts) {
     await Promise.all([
       document.fonts.ready,
@@ -183,7 +234,7 @@ export async function renderCertificateCanvas(
   canvas.height = height;
 
   const ctx = canvas.getContext('2d');
-  if (!ctx) return '';
+  if (!ctx) return { certId: null, verifyUrl: '' };
 
   const t = TRANSLATIONS[lang];
   const entityKey: EntityId = lang === 'en' ? 'santa' : profile.entity;
@@ -318,12 +369,14 @@ export async function renderCertificateCanvas(
   ctx.font = '500 26px "Cormorant Garamond", Georgia, serif';
   ctx.fillText(`${t.cert.issuedIn} ${entityInfo.origin}`, width / 2, achBoxTop + 275);
 
-  // 5. Bottom-Left: Clean Dynamic Verification QR | Bottom-Right: Calligraphic Signature
-  const verifyUrl = buildVerifyUrl(profile, lang);
+  // 5. Bottom-Left: Clean Dynamic Verification QR (C5: random 128-bit /v/<id>, no child PII) | Bottom-Right: Calligraphic Signature
+  const registered = await registerCertificateVerifyUrl(profile, lang, isDemo, childIndex);
+  const verifyUrl = registered.verifyUrl;
   const qrCanvas = document.createElement('canvas');
   await QRCode.toCanvas(qrCanvas, verifyUrl, {
     width: 215,
     margin: 1,
+    errorCorrectionLevel: 'M',
     color: {
       dark: '#18100A',
       light: '#FBF6EA',
@@ -361,18 +414,22 @@ export async function renderCertificateCanvas(
   ctx.font = '600 18px Cinzel, Georgia, serif';
   ctx.fillText(entityInfo.shortName.toUpperCase(), sigX, 1480);
 
-  // Footer registry line
+  // Footer registry line (brand-aligned, no fake "official" claim)
   ctx.fillStyle = '#6B5335';
-  ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('NORTHPOLE & ORIENTE STUDIO · OFFICIAL REGISTRY 2026', width / 2, 1630);
+  ctx.font = '600 15px Inter, sans-serif';
+  ctx.fillText(
+    lang === 'es' ? 'DOS MAÑANAS · 25 DIC Y 6 ENE · 2026' : 'DOS MAÑANAS — TWO MORNINGS · 2026',
+    width / 2,
+    1630,
+  );
 
-  // 6. Demo Watermark (if Demo Mode) — clear yet lets parchment craft shine through
+  // 6. Demo Watermark (if Demo Mode) — burned directly into canvas
   if (isDemo) {
     ctx.save();
     ctx.translate(width / 2, height / 2);
     ctx.rotate(-Math.PI / 5);
-    ctx.fillStyle = 'rgba(158, 27, 36, 0.14)';
-    ctx.strokeStyle = 'rgba(158, 27, 36, 0.24)';
+    ctx.fillStyle = 'rgba(163, 22, 33, 0.16)';
+    ctx.strokeStyle = 'rgba(163, 22, 33, 0.28)';
     ctx.lineWidth = 2.5;
     ctx.font = '700 62px Cinzel, Georgia, serif';
     ctx.textAlign = 'center';
@@ -384,14 +441,80 @@ export async function renderCertificateCanvas(
     ctx.restore();
   }
 
-  return verifyUrl;
+  return registered;
+}
+
+export function drawVectorQrOnPdfPage(
+  page: import('pdf-lib').PDFPage,
+  rgbFn: typeof import('pdf-lib').rgb,
+  verifyUrl: string,
+  x: number,
+  y: number,
+  size: number,
+): void {
+  const qr = QRCode.create(verifyUrl, { errorCorrectionLevel: 'M' });
+  const count = qr.modules.size;
+  const quiet = 2;
+  const total = count + quiet * 2;
+  const cell = size / total;
+
+  // Quiet zone cream background
+  page.drawRectangle({
+    x,
+    y,
+    width: size,
+    height: size,
+    color: rgbFn(0.984, 0.965, 0.918),
+  });
+
+  const dark = rgbFn(0.094, 0.063, 0.039);
+  for (let row = 0; row < count; row++) {
+    for (let col = 0; col < count; col++) {
+      if (qr.modules.get(row, col)) {
+        const rx = x + (col + quiet) * cell;
+        const ry = y + size - (row + quiet + 1) * cell;
+        page.drawRectangle({
+          x: rx,
+          y: ry,
+          width: cell + 0.08,
+          height: cell + 0.08,
+          color: dark,
+        });
+      }
+    }
+  }
+}
+
+export function drawPdfCropMarks(
+  page: import('pdf-lib').PDFPage,
+  rgbFn: typeof import('pdf-lib').rgb,
+  w = 595.28,
+  h = 841.89,
+): void {
+  const m = 14;
+  const len = 10;
+  const color = rgbFn(0.45, 0.36, 0.2);
+  const segs: [[number, number], [number, number]][] = [
+    [[m, h - m], [m + len, h - m]],
+    [[m, h - m], [m, h - m - len]],
+    [[w - m, h - m], [w - m - len, h - m]],
+    [[w - m, h - m], [w - m, h - m - len]],
+    [[m, m], [m + len, m]],
+    [[m, m], [m, m + len]],
+    [[w - m, m], [w - m - len, m]],
+    [[w - m, m], [w - m, m + len]],
+  ];
+  for (const [[x1, y1], [x2, y2]] of segs) {
+    page.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: 0.6, color });
+  }
 }
 
 export async function exportCanvasToA4Pdf(
   canvas: HTMLCanvasElement,
   filename: string,
+  verifyUrl?: string,
 ): Promise<void> {
-  const { PDFDocument } = await import('pdf-lib');
+  const { PDFDocument, rgb } = await import('pdf-lib');
   const pngDataUrl = canvas.toDataURL('image/png', 1.0);
   const pngBytes = await fetch(pngDataUrl).then((r) => r.arrayBuffer());
 
@@ -405,6 +528,17 @@ export async function exportCanvasToA4Pdf(
     width: 595.28,
     height: 841.89,
   });
+
+  // C7: Overlay razor-sharp vector QR & subtle crop marks inside A4 PDF
+  if (verifyUrl) {
+    const sx = 595.28 / 1240;
+    const sy = 841.89 / 1754;
+    const qrPdfSize = 215 * sx; // ~103.2 pt (> 36 mm)
+    const qrPdfX = 165 * sx;
+    const qrPdfY = 841.89 - (1285 + 215) * sy;
+    drawVectorQrOnPdfPage(page, rgb, verifyUrl, qrPdfX, qrPdfY, qrPdfSize);
+  }
+  drawPdfCropMarks(page, rgb);
 
   const pdfBytes = await pdfDoc.save();
   const blob = new Blob([new Uint8Array(pdfBytes)], { type: 'application/pdf' });

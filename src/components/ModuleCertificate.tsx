@@ -4,18 +4,25 @@ import {
   ExternalLink,
   FileText,
   Lock,
-  QrCode,
   RefreshCw,
   Square,
+  Trash2,
   Volume2,
 } from 'lucide-react';
 import type { AccessMode, ChildProfile, EntityId, Lang } from '../types/studio';
 import { TRANSLATIONS } from '../i18n/translations';
-import { exportCanvasToA4Pdf, renderCertificateCanvas } from '../utils/certificateRenderer';
+import { trackEvent } from '../utils/analytics';
+import {
+  exportCanvasToA4Pdf,
+  renderCertificateCanvas,
+  retireCertificateRecord,
+} from '../utils/certificateRenderer';
+import { getCustomAudioMeta } from '../utils/customAudioStore';
 import { buildCertificateSpeech, voiceNarrator } from '../utils/voiceNarrator';
 
 interface ModuleCertificateProps {
   profile: ChildProfile;
+  profileIndex: number;
   lang: Lang;
   accessMode: AccessMode;
   onRequestUnlock: () => void;
@@ -24,6 +31,7 @@ interface ModuleCertificateProps {
 
 export function ModuleCertificate({
   profile,
+  profileIndex,
   lang,
   accessMode,
   onRequestUnlock,
@@ -31,20 +39,32 @@ export function ModuleCertificate({
 }: ModuleCertificateProps) {
   const t = TRANSLATIONS[lang].cert;
   const voiceT = TRANSLATIONS[lang].voice;
+  const entityKey: EntityId = lang === 'en' ? 'santa' : profile.entity;
+  const listenLabel = entityKey === 'reyes' ? voiceT.listenReyes : voiceT.listenSanta;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [verifyUrl, setVerifyUrl] = useState('');
   const [rendering, setRendering] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [verifyUrl, setVerifyUrl] = useState('');
+  const [certId, setCertId] = useState<string | null>(null);
+  const [qrRetired, setQrRetired] = useState(false);
   const [speakingLang, setSpeakingLang] = useState<Lang | null>(null);
-
-  const isDemo = accessMode !== 'unlocked';
-  const entityKey: EntityId = lang === 'en' ? 'santa' : profile.entity;
-  const listenLabel =
-    entityKey === 'reyes' ? voiceT.listenReyes : voiceT.listenSanta;
+  const [hasCustomVoice, setHasCustomVoice] = useState(false);
   const isSpeaking = speakingLang === lang;
 
+  const isDemo = accessMode !== 'unlocked';
+
   useEffect(() => {
+    let mounted = true;
+    const refresh = () => {
+      void getCustomAudioMeta('voice').then((meta) => {
+        if (mounted) setHasCustomVoice(Boolean(meta));
+      });
+    };
+    refresh();
+    window.addEventListener('np-custom-audio-changed', refresh);
     return () => {
+      mounted = false;
+      window.removeEventListener('np-custom-audio-changed', refresh);
       voiceNarrator.stop();
     };
   }, []);
@@ -55,6 +75,10 @@ export function ModuleCertificate({
       setSpeakingLang(null);
       return;
     }
+    trackEvent('voice_play', {
+      lang,
+      source: hasCustomVoice ? 'custom_audio' : 'tts',
+    });
     const script = buildCertificateSpeech(profile, lang);
     void voiceNarrator.speak({
       text: script,
@@ -70,9 +94,17 @@ export function ModuleCertificate({
     const canvas = canvasRef.current;
     if (!canvas) return;
     setRendering(true);
+    setQrRetired(false);
     try {
-      const url = await renderCertificateCanvas(canvas, profile, lang, isDemo);
-      setVerifyUrl(url);
+      const registered = await renderCertificateCanvas(
+        canvas,
+        profile,
+        lang,
+        isDemo,
+        profileIndex,
+      );
+      setVerifyUrl(registered.verifyUrl);
+      setCertId(registered.certId);
     } finally {
       setRendering(false);
     }
@@ -88,6 +120,7 @@ export function ModuleCertificate({
 
   const handleDownloadPng = () => {
     if (isDemo) {
+      trackEvent('paywall_open', { source: 'certificate_png' });
       onRequestUnlock();
       return;
     }
@@ -95,13 +128,14 @@ export function ModuleCertificate({
     if (!canvas) return;
     const safeName = (profile.name || 'certificado').toLowerCase().replace(/[^a-z0-9]+/gi, '-');
     const link = document.createElement('a');
-    link.download = `certificado-2026-${safeName}.png`;
+    link.download = `certificado-dos-mananas-2026-${safeName}.png`;
     link.href = canvas.toDataURL('image/png', 1.0);
     link.click();
   };
 
   const handleDownloadPdf = async () => {
     if (isDemo) {
+      trackEvent('paywall_open', { source: 'certificate_pdf' });
       onRequestUnlock();
       return;
     }
@@ -110,15 +144,27 @@ export function ModuleCertificate({
     setExportingPdf(true);
     try {
       const safeName = (profile.name || 'certificado').toLowerCase().replace(/[^a-z0-9]+/gi, '-');
-      await exportCanvasToA4Pdf(canvas, `certificado-oficial-2026-${safeName}.pdf`);
+      await exportCanvasToA4Pdf(
+        canvas,
+        `certificado-dos-mananas-2026-${safeName}.pdf`,
+        verifyUrl,
+      );
     } finally {
       setExportingPdf(false);
     }
   };
 
+  const handleRetireQr = async () => {
+    if (!certId) return;
+    const ok = await retireCertificateRecord(certId);
+    if (ok) {
+      setCertId(null);
+      setQrRetired(true);
+    }
+  };
+
   return (
     <div className="space-y-4">
-      {/* Compact Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="font-display text-base font-bold text-gold-champagne lg:text-xl">
@@ -144,13 +190,12 @@ export function ModuleCertificate({
 
       {/* Responsive Studio Grid: Mobile Stacked -> Desktop 2-Column */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-6">
-        {/* Left on Desktop (Controls & Exports), Below Canvas on Mobile */}
         <div className="order-2 space-y-3.5 lg:order-1 lg:col-span-5">
           <button
             type="button"
             onClick={() => void handleDownloadPdf()}
             disabled={exportingPdf}
-            className="btn-royal flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm disabled:opacity-50"
+            className="btn-lacre flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm disabled:opacity-50"
           >
             {isDemo ? (
               <Lock className="h-4 w-4" strokeWidth={2.2} />
@@ -161,7 +206,7 @@ export function ModuleCertificate({
           </button>
 
           <div className="card-velvet space-y-2.5 rounded-2xl p-4">
-            {voiceNarrator.isSupported() && (
+            {(voiceNarrator.isSupported() || hasCustomVoice) && (
               <button
                 type="button"
                 onClick={handleToggleSpeech}
@@ -199,34 +244,42 @@ export function ModuleCertificate({
                 <button
                   type="button"
                   onClick={() => onOpenVerifyUrl(verifyUrl)}
-                  className="btn-secondary flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-xs text-gold-champagne"
+                  className="btn-secondary flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-xs text-ivory-muted"
                 >
-                  <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <ExternalLink className="h-3.5 w-3.5 text-gold-royal" strokeWidth={1.75} />
                   <span className="truncate">{t.previewVerification}</span>
                 </button>
               )}
             </div>
 
-            {isDemo && (
-              <div className="rounded-xl border border-gold-royal/30 bg-gold-royal/10 px-3 py-2 text-center">
-                <p className="text-xs font-semibold text-gold-champagne">{t.lockedTitle}</p>
-                <p className="mt-0.5 text-xs leading-snug text-ivory-muted">{t.lockedDesc}</p>
-              </div>
+            {!isDemo && certId && (
+              <button
+                type="button"
+                onClick={() => void handleRetireQr()}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] font-medium text-rose-200 transition hover:bg-rose-500/20"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{t.retireQrBtn}</span>
+              </button>
             )}
 
-            <div className="flex items-center gap-2 border-t border-gold-royal/15 pt-2 text-xs text-ivory-muted">
-              <QrCode className="h-3.5 w-3.5 shrink-0 text-gold-royal" strokeWidth={1.75} />
-              <span>{t.qrHint}</span>
-            </div>
+            {qrRetired && (
+              <p className="text-center text-xs font-medium text-mint-live">{t.qrRetiredNote}</p>
+            )}
+
+            <p className="pt-0.5 text-center text-xs leading-relaxed text-ivory-dim lg:text-left">
+              {isDemo ? t.lockedDesc : t.qrHint}
+            </p>
           </div>
         </div>
 
-        {/* Right on Desktop (Centerpiece A4 Certificate), First on Mobile */}
+        {/* Certificate Preview */}
         <div className="order-1 lg:order-2 lg:col-span-7">
-          <div className="mx-auto max-w-[540px] rounded-2xl border border-gold-royal/40 bg-night-deep p-2 lg:p-3">
+          <div className="mx-auto max-w-[350px] overflow-hidden rounded-2xl border border-gold-royal/65 bg-parchment lg:max-w-[540px]">
             <canvas
               ref={canvasRef}
-              className="mx-auto block h-auto w-full rounded-xl"
+              onContextMenu={isDemo ? (e) => e.preventDefault() : undefined}
+              className="block h-auto w-full select-none"
               aria-label={t.title}
             />
           </div>

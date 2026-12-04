@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "oxlint",
+    "lint": "oxlint src functions server",
+    "check:forbidden": "node tests/check-forbidden.mjs",
+    "test:functions": "node tests/functions.test.mjs",
+    "test:e2e": "npx tsc --ignoreConfig --outDir /tmp/dos-mananas-e2e-runner --module nodenext --moduleResolution nodenext --target es2022 --types node --skipLibCheck tests/e2e.spec.ts && node /tmp/dos-mananas-e2e-runner/e2e.spec.js && rm -rf /tmp/dos-mananas-e2e-runner",
     "preview": "vite preview"
   },
   "dependencies": {
