@@ -119,6 +119,7 @@ export interface StudioStrings {
     qrHint: string;
     previewVerification: string;
     officialHeader: string;
+    honorRollYear: string;
     certifiesThat: string;
     honorRoll: string;
     fromCity: string;
@@ -371,7 +372,8 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       demoWatermark: 'EJEMPLO · DOS MAÑANAS',
       qrHint: 'Escanéalo y sale su nombre de pila. Nada más (sin apellidos, ciudad ni edad).',
       previewVerification: 'Probar vista del QR',
-      officialHeader: 'CERTIFICADO DE HONOR · 25 DIC Y 6 ENE · 2026',
+      officialHeader: 'CERTIFICADO DE HONOR',
+      honorRollYear: 'Lista de Honor 2026',
       certifiesThat: 'Por orden real, se hace constar que',
       honorRoll: 'forma parte de la Lista de Honor 2026',
       fromCity: 'en',
@@ -625,7 +627,8 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       demoWatermark: 'SAMPLE · DOS MAÑANAS',
       qrHint: 'Scan it to see their first name only—never surname, city, or age.',
       previewVerification: 'Test QR View',
-      officialHeader: '2026 NICE LIST KEEPSAKE CERTIFICATE',
+      officialHeader: 'NICE LIST KEEPSAKE CERTIFICATE',
+      honorRollYear: '2026 Honor List',
       certifiesThat: 'This certifies with joy that',
       honorRoll: 'is on the 2026 Honor List',
       fromCity: 'in',

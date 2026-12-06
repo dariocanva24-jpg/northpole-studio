@@ -307,7 +307,18 @@ export async function renderCertificateCanvas(
     ctx.fillText(line, width / 2, 446 + idx * 54);
   });
 
-  const afterHeaderY = 446 + headerLines.length * 54;
+  // El año va solo en su propia línea: las fechas (25-dic / 6-ene) no se repiten arriba,
+  // porque las dos mañanas ya se anuncian en el cuerpo y en la lista de honor.
+  const yearBlockLines = String(t.cert.honorRollYear || '').trim()
+    ? wrapTextLines(ctx, String(t.cert.honorRollYear).toUpperCase(), width - 220)
+    : [];
+  ctx.fillStyle = '#5B462C';
+  ctx.font = '600 22px Cinzel, Georgia, serif';
+  yearBlockLines.forEach((line, idx) => {
+    ctx.fillText(line, width / 2, 446 + headerLines.length * 54 + idx * 30);
+  });
+
+  const afterHeaderY = 446 + headerLines.length * 54 + yearBlockLines.length * 30;
 
   // Gold divider
   ctx.strokeStyle = '#C29324';
@@ -418,7 +429,7 @@ export async function renderCertificateCanvas(
   ctx.fillStyle = '#6B5335';
   ctx.font = '600 15px Inter, sans-serif';
   ctx.fillText(
-    lang === 'es' ? 'DOS MAÑANAS · 25 DIC Y 6 ENE · 2026' : 'DOS MAÑANAS — TWO MORNINGS · 2026',
+    lang === 'es' ? 'DOS MAÑANAS · 2026' : 'DOS MAÑANAS — TWO MORNINGS · 2026',
     width / 2,
     1630,
   );
