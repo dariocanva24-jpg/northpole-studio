@@ -34,7 +34,7 @@ export const SITE_CONFIG = {
     uno: {
       id: 'uno',
       priceEs: '7,90 €',
-      priceEn: '$8.90',
+      priceEn: '≈$8.90',
       checkoutUrl: cleanEnv(env.VITE_GUMROAD_URL_UNO),
       maxChildren: 1,
       maxHomes: 1,
@@ -43,9 +43,9 @@ export const SITE_CONFIG = {
     familiar: {
       id: 'familiar',
       priceEs: '14,90 €',
-      priceEn: '$16.90',
+      priceEn: '≈$16.90',
       earlyBirdEs: '11,90 €',
-      earlyBirdEn: '$13.90',
+      earlyBirdEn: '≈$13.90',
       checkoutUrl: cleanEnv(env.VITE_GUMROAD_URL_FAMILIAR),
       maxChildren: 4,
       maxHomes: 1,
@@ -54,7 +54,7 @@ export const SITE_CONFIG = {
     casa: {
       id: 'casa',
       priceEs: '19,90 €',
-      priceEn: '$22.90',
+      priceEn: '≈$22.90',
       checkoutUrl: cleanEnv(env.VITE_GUMROAD_URL_CASA),
       maxChildren: 8,
       maxHomes: 2,

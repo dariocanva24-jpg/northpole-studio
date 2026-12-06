@@ -16,7 +16,6 @@ import {
   Upload,
   UserCheck,
   VolumeX,
-  X,
 } from 'lucide-react';
 import type { AccessMode, AccessTier, ChildProfile, EntityId, Lang, ModuleId } from '../types/studio';
 import { SITE_CONFIG } from '../config/site';
@@ -37,7 +36,7 @@ import { BottomGoldNav, TopEditorialNav, type NavSectionId } from './BottomGoldN
 import { CityAutocompleteInput } from './CityAutocompleteInput';
 import { FooterLegal } from './FooterLegal';
 import { ModuleRadar } from './ModuleRadar';
-import { NorthStarCrest } from './RoyalCrest';
+import { DosMananasMark } from './BrandMark';
 
 const ModuleCertificate = lazy(() =>
   import('./ModuleCertificate').then((mod) => ({ default: mod.ModuleCertificate })),
@@ -105,6 +104,7 @@ export function CommandCenter({
   const [voiceMeta, setVoiceMeta] = useState<CustomAudioMeta | null>(null);
   const [voiceMode, setVoiceMode] = useState<CustomVoiceMode>(() => loadCustomVoiceMode());
   const [audioUploadError, setAudioUploadError] = useState<string | null>(null);
+  const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null);
   const musicInputRef = useRef<HTMLInputElement | null>(null);
   const voiceInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -245,7 +245,7 @@ export function CommandCenter({
         <header className="sticky top-0 z-30 border-b border-gold-royal/25 bg-night-deep/95 px-3.5 py-2.5 sm:rounded-t-[32px] lg:rounded-t-[28px] lg:px-6 lg:py-3">
           <div className="flex items-center justify-between gap-2 lg:gap-4">
             <div className="flex min-w-0 items-center gap-2">
-              <NorthStarCrest className="h-7 w-7 shrink-0" />
+              <DosMananasMark className="h-7 w-7 shrink-0" />
               <div className="min-w-0">
                 <p className="font-display truncate text-xs font-bold text-gold-champagne lg:text-sm">
                   {SITE_CONFIG.brandName}
@@ -374,31 +374,59 @@ export function CommandCenter({
               <div className="flex flex-wrap items-center gap-1.5 border-t border-gold-royal/15 px-3 py-2 lg:border-t-0 lg:px-4 lg:py-2.5">
                 {profiles.map((child) => {
                   const isActive = child.id === profile.id;
+                  const canRemove = !isDemo && profiles.length > 1;
+                  const removing = pendingRemoveId === child.id;
                   return (
-                    <div
-                      key={child.id}
-                      className={`inline-flex items-center rounded-full border text-xs font-semibold transition-colors ${
-                        isActive
-                          ? 'border-gold-champagne bg-gold-royal/25 text-gold-champagne'
-                          : 'border-gold-royal/25 bg-night-panel text-ivory-muted hover:text-ivory'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onSelectProfile(child.id)}
-                        className="cursor-pointer px-2.5 py-1"
+                    <div key={child.id} className="inline-flex flex-col items-start">
+                      <div
+                        className={`inline-flex items-center rounded-full border text-xs font-semibold transition-colors ${
+                          isActive
+                            ? 'border-gold-champagne bg-gold-royal/25 text-gold-champagne'
+                            : 'border-gold-royal/25 bg-night-panel text-ivory-muted hover:text-ivory'
+                        }`}
                       >
-                        {child.name.trim() || t.profileBar.namePlaceholder}
-                      </button>
-                      {profileExpanded && profiles.length > 1 && (
                         <button
                           type="button"
-                          onClick={() => onRemoveSibling(child.id)}
-                          aria-label={`Remove ${child.name}`}
-                          className="mr-1 flex h-4 w-4 cursor-pointer items-center justify-center rounded-full text-ivory-muted hover:bg-wax/60 hover:text-ivory"
+                          onClick={() => onSelectProfile(child.id)}
+                          className="cursor-pointer px-2.5 py-1"
                         >
-                          <X className="h-2.5 w-2.5" />
+                          {child.name.trim() || t.profileBar.namePlaceholder}
                         </button>
+                        {canRemove && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPendingRemoveId((prev) => (prev === child.id ? null : child.id))
+                            }
+                            aria-label={`${t.profileBar.removeSiblingBtn}: ${child.name}`}
+                            title={t.profileBar.removeSiblingBtn}
+                            className="mr-0.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-ivory-dim transition-colors hover:bg-wax/70 hover:text-ivory"
+                          >
+                            <Trash2 className="h-3 w-3" strokeWidth={1.75} />
+                          </button>
+                        )}
+                      </div>
+                      {removing && canRemove && (
+                        <div className="mt-1 inline-flex items-center gap-1 rounded-lg border border-gold-royal/35 bg-night-surface px-2 py-1 text-[11px] text-ivory-warm">
+                          <span>{t.profileBar.removeSiblingConfirm.replace('{name}', child.name.trim() || t.profileBar.namePlaceholder)}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onRemoveSibling(child.id);
+                              setPendingRemoveId(null);
+                            }}
+                            className="cursor-pointer rounded-full bg-wax px-2 py-0.5 font-semibold text-ivory hover:bg-wax/80"
+                          >
+                            {t.profileBar.removeSiblingBtn}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPendingRemoveId(null)}
+                            className="cursor-pointer rounded-full border border-gold-royal/35 px-2 py-0.5 text-ivory-muted hover:text-ivory"
+                          >
+                            {t.profileBar.doneBtn}
+                          </button>
+                        </div>
                       )}
                     </div>
                   );

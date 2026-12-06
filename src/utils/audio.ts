@@ -105,6 +105,41 @@ const BASS: NoteEvent[] = [
 const NORMAL_VOLUME = 0.4;
 const DUCKED_VOLUME = 0.15;
 
+/** Audio pregrabado propio (magia / campanilla) con fallback al sintetizador. */
+const MAGIC_ASSET = '/audio/magia.mp3';
+let magicAssetState: boolean | null = null;
+let magicPlayer: HTMLAudioElement | null = null;
+
+async function resolveMagicAsset(): Promise<string | null> {
+  if (magicAssetState === false) return null;
+  if (magicAssetState === true) return MAGIC_ASSET;
+  const exists = await checkAudioAssetExists(MAGIC_ASSET);
+  magicAssetState = exists;
+  return exists ? MAGIC_ASSET : null;
+}
+
+/** Precarga /audio/magia.mp3 para que suene sin retardo al abrir el certificado. */
+export function preloadMagicAsset(): void {
+  void resolveMagicAsset();
+}
+
+/** Reproduce un evento mágico puntual (no ambientes, no en bucle). */
+export async function playMagicCue(): Promise<void> {
+  const src = await resolveMagicAsset();
+  if (!src || typeof Audio === 'undefined') return;
+  try {
+    if (!magicPlayer) {
+      magicPlayer = new Audio(src);
+      magicPlayer.preload = 'auto';
+    }
+    magicPlayer.currentTime = 0;
+    magicPlayer.volume = 0.55;
+    await magicPlayer.play();
+  } catch {
+    // Autoplay bloqueado o archivo ausente: el sintetizador cubre el evento.
+  }
+}
+
 export async function checkAudioAssetExists(url: string): Promise<boolean> {
   if (typeof window === 'undefined' || typeof fetch === 'undefined') return false;
   try {

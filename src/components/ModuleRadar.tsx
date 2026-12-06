@@ -13,7 +13,7 @@ import {
 import type { ChildProfile, EntityId, Lang } from '../types/studio';
 import { TRANSLATIONS } from '../i18n/translations';
 import { trackEvent } from '../utils/analytics';
-import { royalAudio } from '../utils/audio';
+import { playMagicCue, royalAudio } from '../utils/audio';
 import { getCustomAudioMeta } from '../utils/customAudioStore';
 import {
   buildLetterParagraphs,
@@ -107,6 +107,8 @@ export function ModuleRadar({
   const handleOpenEnvelope = () => {
     setEnvelopeOpen(true);
     royalAudio.playMagicSealOpen();
+    // Magia propia (/audio/magia.mp3) al abrir la carta.
+    void playMagicCue();
   };
 
   const startHoldExit = () => {

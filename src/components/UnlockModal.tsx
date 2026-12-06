@@ -115,7 +115,7 @@ export function UnlockModal({ open, lang, onClose, onUnlocked }: UnlockModalProp
                   {price}
                   {opt.id === 'familiar' && earlyBird && (
                     <span className="ml-1 text-[10px] font-normal text-ivory-dim line-through">
-                      {isEs ? '14,90 €' : '$16.90'}
+                      {isEs ? '14,90 €' : SITE_CONFIG.tiers.familiar.priceEn}
                     </span>
                   )}
                 </span>

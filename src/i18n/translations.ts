@@ -69,6 +69,9 @@ export interface StudioStrings {
     addSiblingBtn: string;
     siblingDefaultNames: string[];
     maxSiblingsNote: string;
+    removeSiblingBtn: string;
+    removeSiblingConfirm: string;
+    removeSiblingLast: string;
   };
   customAudio: {
     sectionTitle: string;
@@ -312,6 +315,9 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       addSiblingBtn: '+ Añadir hermano/a',
       siblingDefaultNames: ['Sofía', 'Hugo', 'Lucía', 'Mateo'],
       maxSiblingsNote: 'Máximo 4 niños (hijos o nietos)',
+      removeSiblingBtn: 'Quitar',
+      removeSiblingConfirm: '¿Quitar a {name} de tu pase?',
+      removeSiblingLast: 'Debe quedar al menos un niño en el pase.',
     },
     customAudio: {
       sectionTitle: 'Audios personalizados (opcional)',
@@ -489,7 +495,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       heroSubtitle:
         'No shipping delays. Every child receives a unique letter with voice narration, live city radar, and a printable QR certificate. Zero auto-renewals, zero fine print.',
       speedPill: 'Every pass includes both Dec 25 & Jan 6',
-      priceTag: 'From $8.90 (Single Pass) · Family $13.90 until Dec 10 (then $16.90)',
+      priceTag: 'From ≈$8.90 (Single Pass) · Family ≈$13.90 until Dec 10 (then ≈$16.90)',
       guaranteePill: '30-day no-questions refund',
       noSubPill: 'One-time payment · No subscription',
       alreadyBoughtTitle: 'Already purchased? Paste your license key',
@@ -563,6 +569,9 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       addSiblingBtn: '+ Add sibling',
       siblingDefaultNames: ['Emma', 'Oliver', 'Mia', 'Leo'],
       maxSiblingsNote: 'Up to 4 children (kids or grandkids)',
+      removeSiblingBtn: 'Remove',
+      removeSiblingConfirm: 'Remove {name} from your pass?',
+      removeSiblingLast: 'At least one child must remain on the pass.',
     },
     customAudio: {
       sectionTitle: 'Custom audio uploads (optional)',
@@ -723,7 +732,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       codePlaceholder: 'Paste your license key here',
       confirmBtn: 'Activate access',
       cancelBtn: 'Keep viewing sample',
-      priceNote: 'From $8.90 (1 child) · $13.90 Family until Dec 10 (then $16.90) · $22.90 Big House (8 kids, 2 homes).',
+      priceNote: 'From ≈$8.90 (1 child) · ≈$13.90 Family until Dec 10 (then ≈$16.90) · ≈$22.90 Big House (8 kids, 2 homes).',
       invalidCode: 'Invalid key. Please check your Gumroad receipt and try again.',
       refundedCode: 'This purchase was refunded. If this is an error, please contact support.',
       retryCode: 'Temporary network error. Please try again in a few seconds.',

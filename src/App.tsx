@@ -22,7 +22,7 @@ import {
   verifyAccessCode,
   type LicenseVerifyResult,
 } from './utils/auth';
-import { royalAudio } from './utils/audio';
+import { preloadMagicAsset, royalAudio } from './utils/audio';
 import { voiceNarrator } from './utils/voiceNarrator';
 import { CommandCenter } from './components/CommandCenter';
 import { LandingAccess } from './components/LandingAccess';
@@ -279,6 +279,7 @@ export function App() {
 
   useEffect(() => {
     initAnalytics();
+    preloadMagicAsset();
     trackEvent('page_view', { path: window.location.pathname });
 
     if (detectRoutePage(window.location.pathname) === 'activar') {
@@ -449,6 +450,12 @@ export function App() {
     if (accessMode === 'locked') {
       saveDemoAccess();
       setAccessMode('demo');
+    }
+    // Gesto de usuario: aprovecharlo para arrancar navidad.mp3 / reyes.mp3 en la landing.
+    if (!royalAudio.isEnabled()) {
+      royalAudio.setEntity(lang === 'en' ? 'santa' : activeProfile.entity);
+      royalAudio.startAmbient();
+      setSoundEnabled(true);
     }
     setActiveTab(initialTab);
     setShowHome(false);

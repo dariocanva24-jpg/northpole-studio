@@ -19,6 +19,7 @@ import {
 } from '../utils/certificateRenderer';
 import { getCustomAudioMeta } from '../utils/customAudioStore';
 import { buildCertificateSpeech, voiceNarrator } from '../utils/voiceNarrator';
+import { playMagicCue } from '../utils/audio';
 
 interface ModuleCertificateProps {
   profile: ChildProfile;
@@ -80,6 +81,8 @@ export function ModuleCertificate({
       source: hasCustomVoice ? 'custom_audio' : 'tts',
     });
     const script = buildCertificateSpeech(profile, lang);
+    // Magia propia (/audio/magia.mp3) al abrir el certificado.
+    void playMagicCue();
     void voiceNarrator.speak({
       text: script,
       lang,

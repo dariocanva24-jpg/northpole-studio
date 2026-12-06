@@ -18,7 +18,7 @@ import { verifyAccessCode, type LicenseVerifyResult } from '../utils/auth';
 import { BottomGoldNav, TopEditorialNav, type NavSectionId } from './BottomGoldNav';
 import { FooterLegal } from './FooterLegal';
 import { MagicChildRadarCanvas } from './MagicChildRadarCanvas';
-import { NorthStarCrest } from './RoyalCrest';
+import { DosMananasMark } from './BrandMark';
 
 interface LandingAccessProps {
   lang: Lang;
@@ -147,7 +147,7 @@ export function LandingAccess({
         {/* Top Bar (Mobile + Desktop) */}
         <header className="flex items-center justify-between gap-3 border-b border-gold-royal/20 bg-night-deep/95 px-4 py-3 lg:px-6 lg:py-3.5">
           <div className="flex items-center gap-2.5">
-            <NorthStarCrest className="h-7 w-7 shrink-0" />
+            <DosMananasMark className="h-7 w-7 shrink-0" />
             <span className="font-display text-sm font-bold text-gold-champagne">
               {SITE_CONFIG.brandName}
             </span>
@@ -264,7 +264,7 @@ export function LandingAccess({
                           {priceLabel}
                           {tier.id === 'familiar' && earlyBird && (
                             <span className="ml-1.5 text-[11px] font-normal text-ivory-dim line-through">
-                              {isEs ? '14,90 €' : '$16.90'}
+                              {isEs ? '14,90 €' : SITE_CONFIG.tiers.familiar.priceEn}
                             </span>
                           )}
                         </p>
