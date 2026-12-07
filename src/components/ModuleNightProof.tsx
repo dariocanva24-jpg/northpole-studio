@@ -4,7 +4,6 @@ import {
   Download,
   FlipHorizontal2,
   Image as ImageIcon,
-  Lock,
   Move,
   Sliders,
   Video,
@@ -21,14 +20,12 @@ interface ModuleNightProofProps {
   lang: Lang;
   accessMode: AccessMode;
   defaultEntity: VisitorSpriteKind;
-  onRequestUnlock: () => void;
 }
 
 export function ModuleNightProof({
   lang,
   accessMode,
   defaultEntity,
-  onRequestUnlock,
 }: ModuleNightProofProps) {
   const t = TRANSLATIONS[lang].proof;
   const certT = TRANSLATIONS[lang].cert;
@@ -241,10 +238,7 @@ export function ModuleNightProof({
   };
 
   const handleDownload = () => {
-    if (isDemo) {
-      onRequestUnlock();
-      return;
-    }
+    // En demo se permite descargar: el canvas ya lleva la marca de agua quemada.
     const canvas = canvasRef.current;
     if (!canvas) return;
     const link = document.createElement('a');
@@ -443,11 +437,7 @@ export function ModuleNightProof({
           onClick={handleDownload}
           className="btn-royal flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm"
         >
-          {isDemo ? (
-            <Lock className="h-4 w-4" strokeWidth={2.2} />
-          ) : (
-            <Download className="h-4 w-4" strokeWidth={2.2} />
-          )}
+          <Download className="h-4 w-4" strokeWidth={2.2} />
           <span>{t.downloadProof}</span>
         </button>
 

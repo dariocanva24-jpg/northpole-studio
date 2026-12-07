@@ -30,7 +30,9 @@ export function ModuleVault({
 }: ModuleVaultProps) {
   const t = TRANSLATIONS[lang].vault;
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
-  const isLocked = accessMode !== 'unlocked' || accessTier === 'uno';
+  const isDemo = accessMode !== 'unlocked';
+  // El Pase Único no incluye los imprimibles; la demo sí los descarga, con marca de agua.
+  const isLocked = accessMode === 'unlocked' && accessTier === 'uno';
 
   const runDownload = async (id: string, fn: () => Promise<void>) => {
     if (isLocked) {
@@ -53,7 +55,7 @@ export function ModuleVault({
       title: t.items.footprintsTitle,
       desc: t.items.footprintsDesc,
       detail: t.items.footprintsDetail,
-      action: () => runDownload('footprints', () => downloadFootprintsPdf(lang, false)),
+      action: () => runDownload('footprints', () => downloadFootprintsPdf(lang, isDemo)),
     },
     {
       id: 'tags',
@@ -61,7 +63,7 @@ export function ModuleVault({
       title: t.items.tagsTitle,
       desc: t.items.tagsDesc,
       detail: t.items.tagsDetail,
-      action: () => runDownload('tags', () => downloadGiftTagsPdf(lang, false)),
+      action: () => runDownload('tags', () => downloadGiftTagsPdf(lang, isDemo)),
     },
     {
       id: 'guide',
@@ -69,7 +71,7 @@ export function ModuleVault({
       title: t.items.guideTitle,
       desc: t.items.guideDesc,
       detail: t.items.guideDetail,
-      action: () => runDownload('guide', () => downloadGamesGuidePdf(lang, false)),
+      action: () => runDownload('guide', () => downloadGamesGuidePdf(lang, isDemo)),
     },
   ];
 
@@ -82,7 +84,7 @@ export function ModuleVault({
         <p className="mt-0.5 text-xs leading-snug text-ivory-muted lg:text-sm">{t.subtitle}</p>
       </div>
 
-      {isLocked && (
+      {(isLocked || isDemo) && (
         <div className="flex items-start gap-2 rounded-xl border border-gold-royal/40 bg-night-panel px-3.5 py-2.5 text-xs leading-relaxed text-ivory-warm">
           <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-champagne" strokeWidth={1.75} />
           <span>
@@ -115,7 +117,7 @@ export function ModuleVault({
           <button
             type="button"
             onClick={() =>
-              void runDownload('fullpack', () => downloadFullLuxuryPackPdf(profiles, lang, false))
+              void runDownload('fullpack', () => downloadFullLuxuryPackPdf(profiles, lang, isDemo))
             }
             disabled={downloadingId === 'fullpack'}
             className="btn-lacre mt-4 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm disabled:opacity-50"

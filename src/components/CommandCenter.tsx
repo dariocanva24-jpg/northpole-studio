@@ -475,17 +475,9 @@ export function CommandCenter({
                   <div className="space-y-1">
                     <p className="flex items-center gap-1.5 text-xs font-bold text-gold-champagne">
                       <Lock className="h-3.5 w-3.5" />
-                      <span>
-                        {lang === 'es'
-                          ? 'Ejemplo cerrado: Lucía (7 años, Sevilla)'
-                          : 'Sample profile locked: Emma (7, London)'}
-                      </span>
+                      <span>{t.profileBar.demoEditTitle}</span>
                     </p>
-                    <p className="text-xs text-ivory-muted">
-                      {lang === 'es'
-                        ? 'En el modo ejemplo puedes escuchar la voz, abrir el sobre y ver el certificado completo. Activa tu acceso para poner los nombres de tus hijos (hasta 4), subir tu voz y descargar sin marca.'
-                        : 'In sample mode you can hear the voice, open the letter, and inspect the full certificate. Activate access to customize up to 4 children, upload your voice, and export clean PDFs.'}
-                    </p>
+                    <p className="text-xs text-ivory-muted">{t.profileBar.demoEditDesc}</p>
                   </div>
                   <button
                     type="button"
@@ -499,7 +491,7 @@ export function CommandCenter({
               </div>
             )}
 
-            {profileExpanded && !isDemo && (
+            {profileExpanded && (
               <div className="grid grid-cols-1 gap-4 border-t border-gold-royal/20 bg-night-deep px-3.5 pb-4 pt-3 lg:grid-cols-12 lg:gap-6 lg:px-5 lg:py-5">
                 <div className="space-y-3 lg:col-span-6">
                   {lang === 'es' && (
@@ -778,7 +770,8 @@ export function CommandCenter({
                     )}
                   </div>
 
-                  {/* Custom Audio Upload (Parent-Only, IndexedDB persisted) */}
+                  {/* Custom Audio Upload (Parent-Only, IndexedDB persisted) — bloqueado en demo */}
+                  {!isDemo && (
                   <div className="space-y-2.5 rounded-xl border border-gold-royal/25 bg-night-obsidian/55 p-3">
                     <div>
                       <p className="text-xs font-semibold text-gold-champagne">
@@ -925,6 +918,7 @@ export function CommandCenter({
                       </p>
                     )}
                   </div>
+                  )}
                 </div>
               </div>
             )}
@@ -948,7 +942,6 @@ export function CommandCenter({
                   )}
                   lang={lang}
                   accessMode={accessMode}
-                  onRequestUnlock={onRequestUnlock}
                   onOpenVerifyUrl={onOpenVerifyUrl}
                 />
               )}
@@ -969,7 +962,6 @@ export function CommandCenter({
                   lang={lang}
                   accessMode={accessMode}
                   defaultEntity={profile.entity}
-                  onRequestUnlock={onRequestUnlock}
                 />
               )}
               {activeTab === 'vault' && (

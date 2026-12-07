@@ -72,6 +72,8 @@ export interface StudioStrings {
     removeSiblingBtn: string;
     removeSiblingConfirm: string;
     removeSiblingLast: string;
+    demoEditTitle: string;
+    demoEditDesc: string;
   };
   customAudio: {
     sectionTitle: string;
@@ -319,6 +321,8 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       removeSiblingBtn: 'Quitar',
       removeSiblingConfirm: '¿Quitar a {name} de tu pase?',
       removeSiblingLast: 'Debe quedar al menos un niño en el pase.',
+      demoEditTitle: 'Modo ejemplo: probá con los datos de tu hijo',
+      demoEditDesc: 'Editá nombre, edad, ciudad, logro y regalo para ver cómo queda la carta y el certificado. Todo lo que se genera lleva la marca de agua EJEMPLO. Activa tu acceso para descargar sin marca y subir tu voz.',
     },
     customAudio: {
       sectionTitle: 'Audios personalizados (opcional)',
@@ -368,7 +372,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       downloadPng: 'Imagen WhatsApp',
       downloadPdf: 'Descargar certificado PDF',
       lockedTitle: 'Descarga bloqueada en modo ejemplo',
-      lockedDesc: 'Activa tu acceso para quitar la marca de ejemplo y descargar el PDF listo para imprimir.',
+      lockedDesc: 'Podés descargar la vista con marca de agua. Activa tu acceso para el PDF listo para imprimir, sin marca.',
       demoWatermark: 'EJEMPLO · DOS MAÑANAS',
       qrHint: 'Escanéalo y sale su nombre de pila. Nada más (sin apellidos, ciudad ni edad).',
       previewVerification: 'Probar vista del QR',
@@ -436,7 +440,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       camOverlayLabel: 'Filtro cámara nocturna (REC)',
       dragHint: 'Arrastra al personaje directamente sobre la foto para ubicarlo junto al árbol.',
       downloadProof: 'Guardar fotomontaje',
-      lockedDesc: 'Prueba el fotomontaje en modo ejemplo. Activa tu acceso para guardarlo sin marca.',
+      lockedDesc: 'Podés guardar la prueba con marca de agua. Activa tu acceso para guardarla sin marca.',
     },
     vault: {
       title: 'Bonus · Bóveda de Imprimibles A4',
@@ -446,7 +450,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       fullPackDesc:
         'Incluye los certificados con QR vectorial, fotomontaje enmarcado, huellas, etiquetas y guía de impresión.',
       fullPackBtn: 'Descargar pack completo PDF',
-      lockedLabel: 'Modo ejemplo activo: activa tu acceso para descargar los PDFs sin marca.',
+      lockedLabel: 'Modo ejemplo: podés descargar los PDFs con marca de agua. Activa tu acceso para descargarlos sin marca.',
       items: {
         footprintsTitle: 'Huellas Recortables',
         footprintsDesc: 'Siluetas de botas y camellos para harina o nieve.',
@@ -574,6 +578,8 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       removeSiblingBtn: 'Remove',
       removeSiblingConfirm: 'Remove {name} from your pass?',
       removeSiblingLast: 'At least one child must remain on the pass.',
+      demoEditTitle: 'Sample mode: try it with your child’s details',
+      demoEditDesc: 'Edit name, age, city, achievement and gift to preview the letter and certificate. Everything generated carries the SAMPLE watermark. Activate access to download clean files and upload your voice.',
     },
     customAudio: {
       sectionTitle: 'Custom audio uploads (optional)',
@@ -623,7 +629,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       downloadPng: 'Share Image',
       downloadPdf: 'Download certificate PDF',
       lockedTitle: 'Downloads locked in sample mode',
-      lockedDesc: 'Activate your access to remove the sample watermark and download print-ready PDFs.',
+      lockedDesc: 'You can download the watermarked preview. Activate access for the print-ready PDF, without watermark.',
       demoWatermark: 'SAMPLE · DOS MAÑANAS',
       qrHint: 'Scan it to see their first name only—never surname, city, or age.',
       previewVerification: 'Test QR View',
@@ -691,7 +697,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       camOverlayLabel: 'Security cam HUD (REC)',
       dragHint: 'Drag Santa directly on the photo with your finger to place him beside your tree.',
       downloadProof: 'Save photo composite',
-      lockedDesc: 'Preview in sample mode. Activate access to save clean photos without watermarks.',
+      lockedDesc: 'You can save the proof with a watermark. Activate access to save it clean.',
     },
     vault: {
       title: 'Bonus · Printable A4/Letter PDFs',
@@ -701,7 +707,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       fullPackDesc:
         'Includes vector-QR certificates, framed night photo, boot stencils, tags, and print/games guide.',
       fullPackBtn: 'Download full pack PDF',
-      lockedLabel: 'Sample mode active: activate access to download clean print-ready PDFs.',
+      lockedLabel: 'Sample mode: you can download the PDFs with a watermark. Activate access to download them clean.',
       items: {
         footprintsTitle: 'Cut-Out Boot Stencils',
         footprintsDesc: 'Cut-out boot stencils to dust flour or snow across your floor.',

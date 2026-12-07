@@ -39,6 +39,7 @@ const LEGACY_PROFILE_KEY = 'np_oriente_profile_v1';
 const PROFILES_STORAGE_KEY = 'np_oriente_profiles_v1';
 const ACTIVE_PROFILE_KEY = 'np_oriente_active_profile_v1';
 const LANG_STORAGE_KEY = 'np_oriente_lang_v1';
+const DEMO_PROFILE_KEY = 'np_oriente_demo_profile_v1';
 
 type RoutePage = 'app' | 'activar' | 'gracias' | 'estado';
 
@@ -121,6 +122,30 @@ function getDemoSampleProfile(lang: Lang): ChildProfile {
       };
 }
 
+function loadDemoProfile(lang: Lang): ChildProfile {
+  try {
+    const raw = localStorage.getItem(DEMO_PROFILE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<ChildProfile>;
+      if (parsed && typeof parsed.name === 'string') {
+        return { ...getDemoSampleProfile(lang), ...parsed, id: 'demo-child' };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return getDemoSampleProfile(lang);
+}
+
+function isDemoSampleProfile(profile: ChildProfile, lang: Lang): boolean {
+  const sample = getDemoSampleProfile(lang);
+  return (
+    profile.name.trim() === sample.name &&
+    profile.city.trim() === sample.city &&
+    profile.age.trim() === sample.age
+  );
+}
+
 function getDefaultProfile(lang: Lang, id = 'child-1', nameOverride?: string): ChildProfile {
   return lang === 'es'
     ? {
@@ -196,6 +221,7 @@ export function App() {
   const [accessTier, setAccessTier] = useState<AccessTier>(() => loadAccessTier());
   const [maxChildren, setMaxChildren] = useState<number>(() => loadMaxChildren());
   const [profiles, setProfiles] = useState<ChildProfile[]>(() => loadInitialProfiles());
+  const [demoProfile, setDemoProfile] = useState<ChildProfile>(() => loadDemoProfile(lang));
   const [activeProfileId, setActiveProfileId] = useState<string>(() => {
     try {
       const savedId = localStorage.getItem(ACTIVE_PROFILE_KEY);
@@ -207,11 +233,9 @@ export function App() {
   });
 
   const isDemo = accessMode !== 'unlocked';
-  const effectiveProfiles = isDemo
-    ? [getDemoSampleProfile(lang)]
-    : profiles.slice(0, maxChildren);
+  const effectiveProfiles = isDemo ? [demoProfile] : profiles.slice(0, maxChildren);
   const activeProfile = isDemo
-    ? getDemoSampleProfile(lang)
+    ? demoProfile
     : (effectiveProfiles.find((p) => p.id === activeProfileId) ??
       effectiveProfiles[0] ??
       getDefaultProfile(lang));
@@ -241,6 +265,19 @@ export function App() {
     saveUnlockedAccess(result);
     const tier = result.tier || 'familiar';
     const nextMax = result.maxChildren ?? (tier === 'uno' ? 1 : tier === 'casa' ? 8 : 4);
+    // Si el papá ya probó con los datos de su hijo en la demo y el perfil real
+    // sigue siendo el de fábrica, lo heredamos: al activar ya está todo cargado.
+    if (!isDemoSampleProfile(demoProfile, lang)) {
+      setProfiles((prev) => {
+        if (prev.length === 0) return prev;
+        const first = prev[0];
+        const factory = getDefaultProfile(lang, first.id);
+        const isFactory =
+          first.name.trim() === factory.name && first.city.trim() === factory.city;
+        if (!isFactory) return prev;
+        return prev.map((p, idx) => (idx === 0 ? { ...demoProfile, id: p.id } : p));
+      });
+    }
     setAccessMode('unlocked');
     setAccessTier(tier);
     setMaxChildren(nextMax);
@@ -340,6 +377,14 @@ export function App() {
     royalAudio.setEntity(lang === 'en' ? 'santa' : activeProfile.entity);
   }, [profiles, activeProfile, lang]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(DEMO_PROFILE_KEY, JSON.stringify(demoProfile));
+    } catch {
+      // ignore
+    }
+  }, [demoProfile]);
+
   const navigateTo = (path: string, page: RoutePage) => {
     window.history.pushState({}, '', path);
     setRoutePage(page);
@@ -347,7 +392,12 @@ export function App() {
   };
 
   const handleUpdateActiveProfile = (next: ChildProfile) => {
-    if (isDemo) return;
+    if (isDemo) {
+      // Demo editable: el papá prueba con los datos de su hijo.
+      // Todo lo generado sigue con marca de agua (isDemo=true en los renderers).
+      setDemoProfile(next);
+      return;
+    }
     setProfiles((prev) => prev.map((p) => (p.id === next.id ? next : p)));
   };
 
@@ -385,6 +435,11 @@ export function App() {
     voiceNarrator.stop();
     setLang(nextLang);
     if (nextLang === lang) return;
+
+    // Si la demo nunca se editó, cambia el perfil de ejemplo al del nuevo idioma.
+    setDemoProfile((prev) =>
+      isDemoSampleProfile(prev, lang) ? getDemoSampleProfile(nextLang) : prev,
+    );
 
     const prevOptions = TRANSLATIONS[lang].profileBar.achievementOptions;
     const nextOptions = TRANSLATIONS[nextLang].profileBar.achievementOptions;
