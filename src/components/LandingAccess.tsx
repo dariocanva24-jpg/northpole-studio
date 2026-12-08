@@ -3,6 +3,7 @@ import {
   Award,
   BookOpen,
   Check,
+  ChevronDown,
   Compass,
   ExternalLink,
   KeyRound,
@@ -42,6 +43,7 @@ export function LandingAccess({
   const [errorReason, setErrorReason] = useState<VerifyReason | null>(null);
   const [loading, setLoading] = useState(false);
   const [checkoutNotice, setCheckoutNotice] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   const isEs = lang === 'es';
   const earlyBird = isEarlyBirdActive();
@@ -89,10 +91,17 @@ export function LandingAccess({
     return t.landing.invalidCode;
   };
 
-  const tierCards: { id: AccessTier; title: string; subtitle: string; badge?: string }[] = [
+  const tierCards: {
+    id: AccessTier;
+    title: string;
+    shortTitle: string;
+    subtitle: string;
+    badge?: string;
+  }[] = [
     {
       id: 'uno',
       title: isEs ? 'Pase Único (1 niño)' : 'Single Pass (1 child)',
+      shortTitle: isEs ? 'Pase Único' : 'Single Pass',
       subtitle: isEs
         ? '1 niño · 1 casa · Navidad y Reyes · QR + radar + voz'
         : '1 child · 1 home · Dec 25 & Jan 6 · QR + radar + voice',
@@ -100,6 +109,7 @@ export function LandingAccess({
     {
       id: 'familiar',
       title: isEs ? 'Pase Familiar (4 niños)' : 'Family Pass (4 kids)',
+      shortTitle: isEs ? 'Pase Familiar' : 'Family Pass',
       badge: isEs ? (earlyBird ? 'Oferta hasta 10/12' : 'Recomendado') : 'Recommended',
       subtitle: isEs
         ? 'Hasta 4 niños · 1 casa · Navidad y Reyes + imprimibles A4'
@@ -108,6 +118,7 @@ export function LandingAccess({
     {
       id: 'casa',
       title: isEs ? 'Pase Casa Grande (8 niños)' : 'Big House Pass (8 kids)',
+      shortTitle: isEs ? 'Pase Casa Grande' : 'Big House Pass',
       subtitle: isEs
         ? 'Hasta 8 niños en 2 casas · ideal abuelos + imprimibles A4'
         : 'Up to 8 kids across 2 homes · grandparents + printable PDFs',
@@ -289,8 +300,8 @@ export function LandingAccess({
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span>
                     {isEs
-                      ? `Comprar en Gumroad (${getTierPriceLabel(selectedTier, lang)})`
-                      : `Buy on Gumroad (${getTierPriceLabel(selectedTier, lang)})`}
+                      ? `✨ Obtener ${tierCards.find((c) => c.id === selectedTier)?.shortTitle ?? ''} ahora (${getTierPriceLabel(selectedTier, lang)})`
+                      : `✨ Get the ${tierCards.find((c) => c.id === selectedTier)?.shortTitle ?? ''} now (${getTierPriceLabel(selectedTier, lang)})`}
                   </span>
                 </button>
 
@@ -395,6 +406,39 @@ export function LandingAccess({
               </div>
             </div>
           </div>
+
+          {/* FAQ: acordeón compacto a ancho completo, entre los Bonus y el footer */}
+          <section className="mt-8 w-full lg:mt-10" aria-label={t.landing.faqTitle}>
+            <h2 className="font-display text-center text-lg font-bold text-gold-champagne lg:text-xl">
+              {t.landing.faqTitle}
+            </h2>
+            <div className="mt-4 space-y-2.5">
+              {t.landing.faqItems.map((item, idx) => {
+                const open = openFaq === idx;
+                return (
+                  <div key={idx} className="card-velvet overflow-hidden rounded-xl">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(open ? null : idx)}
+                      aria-expanded={open}
+                      className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left"
+                    >
+                      <span className="text-sm font-semibold text-ivory">{item.q}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 text-gold-champagne transition-transform ${open ? 'rotate-180' : ''}`}
+                        strokeWidth={1.75}
+                      />
+                    </button>
+                    {open && (
+                      <p className="border-t border-gold-royal/20 px-4 py-3 text-sm leading-relaxed text-ivory-muted">
+                        {item.a}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         </main>
 
         {/* Legal, Support & Guarantee Footer (C8) */}

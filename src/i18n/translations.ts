@@ -23,6 +23,8 @@ export interface StudioStrings {
     demoBtn: string;
     demoHint: string;
     howItWorksTitle: string;
+    faqTitle: string;
+    faqItems: { q: string; a: string }[];
     modules: {
       certTitle: string;
       certDesc: string;
@@ -258,6 +260,29 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       demoBtn: 'Probar ejemplo gratis (sin registro)',
       demoHint: 'Escucha la voz y mira el radar y el certificado antes de pagar.',
       howItWorksTitle: 'Qué incluye Dos Mañanas',
+      faqTitle: 'Preguntas frecuentes',
+      faqItems: [
+        {
+          q: '¿Cómo recibo y activo mi pase después de pagar?',
+          a: 'Al instante. Nada más completar el pago recibirás tu clave de licencia en pantalla y también en tu correo electrónico. Solo tienes que pegarla en el recuadro «¿Ya compraste? Activa tu clave aquí» de esta misma página y se desbloquearán todos los módulos al momento, manteniendo los datos de tus peques que ya hayas cargado.',
+        },
+        {
+          q: '¿Un solo pase sirve tanto para Papá Noel (25 dic) como para los Reyes Magos (6 ene)?',
+          a: 'Sí, todos los pases incluyen ambas fechas. Podrás generar la experiencia completa de Navidad (25 de diciembre) y volver a entrar en enero para preparar la mañana de Reyes Magos (6 de enero) con Melchor, Gaspar y Baltasar sin volver a pagar.',
+        },
+        {
+          q: '¿Tengo que descargar alguna aplicación en el móvil?',
+          a: 'No. Dos Mañanas funciona directamente desde el navegador de cualquier móvil, tablet u ordenador (iPhone, Android, iPad, Windows o Mac) sin ocupar memoria ni instalar nada. Además, puedes descargar los certificados, fotos y PDFs para imprimirlos o compartirlos por WhatsApp.',
+        },
+        {
+          q: '¿Es seguro para mis hijos? ¿Qué aparece al escanear el código QR?',
+          a: 'Totalmente seguro. No pedimos apellidos, direcciones exactas ni subimos fotos de los menores a internet. El código QR verificable del Certificado de Honor muestra únicamente el nombre de pila del niño y su mérito del año para mantener la magia intacta.',
+        },
+        {
+          q: '¿Qué pasa si tengo algún problema técnico o no es lo que esperaba?',
+          a: 'Cuentas con nuestra Garantía de 30 días sin preguntas. Si tienes cualquier inconveniente técnico o el producto no cumple tus expectativas, escríbenos a nuestro correo de soporte y te devolvemos el 100 % de tu dinero.',
+        },
+      ],
       modules: {
         certTitle: 'Certificado con Lacre + QR',
         certDesc: 'Diploma en pergamino listo para imprimir, con QR privado (solo nombre de pila).',
@@ -515,6 +540,29 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       demoBtn: 'Try free sample (no sign-up)',
       demoHint: 'Hear the voice and preview the radar and certificate before you pay.',
       howItWorksTitle: 'What is included in Dos Mañanas',
+      faqTitle: 'Frequently asked questions',
+      faqItems: [
+        {
+          q: 'How do I receive and activate my pass after paying?',
+          a: "Instantly. As soon as you complete your payment you'll see your license key on screen and also receive it by email. Just paste it into the 'Already bought? Activate your key here' box on this page and every module unlocks right away, keeping the details of your little ones that you've already entered.",
+        },
+        {
+          q: 'Does one pass work for both Santa (Dec 25) and the Three Kings (Jan 6)?',
+          a: 'Yes, every pass includes both dates. You can create the full Christmas experience (December 25) and come back in January to prepare the Three Kings morning (January 6) with Melchior, Caspar and Balthazar — no extra payment.',
+        },
+        {
+          q: 'Do I need to download an app on my phone?',
+          a: 'No. Dos Mañanas runs straight in the browser of any phone, tablet or computer (iPhone, Android, iPad, Windows or Mac) with nothing to install. You can also download the certificates, photos and PDFs to print them or share them on WhatsApp.',
+        },
+        {
+          q: 'Is it safe for my children? What shows when I scan the QR code?',
+          a: "Completely safe. We never ask for surnames or exact addresses, and children's photos are never uploaded to the internet. The verifiable QR code on the Honor Certificate shows only the child's first name and their achievement of the year, keeping the magic intact.",
+        },
+        {
+          q: 'What if I have a technical problem or it is not what I expected?',
+          a: "You're covered by our 30-day no-questions-asked guarantee. If you run into any technical issue or the product doesn't meet your expectations, write to our support email and we'll refund 100% of your money.",
+        },
+      ],
       modules: {
         certTitle: 'Wax-Seal Certificate + QR',
         certDesc: 'Print-ready parchment keepsake with privacy-safe QR (first name only).',
