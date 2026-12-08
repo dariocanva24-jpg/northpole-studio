@@ -184,8 +184,12 @@ export function RealWorldRadarMap({
         <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-royal/35 bg-night-void/90 px-2.5 py-1 text-[11px] font-medium text-ivory-muted">
           <Compass className="h-3 w-3 text-gold-royal" />
           <span className="truncate">
-            {city || (lang === 'es' ? 'Ubicación' : 'Location')} ({target.lat.toFixed(2)},{' '}
-            {target.lon.toFixed(2)})
+            {city || (lang === 'es' ? 'Ubicación' : 'Location')} ·{' '}
+            {target.isExact
+              ? `(${target.lat.toFixed(2)}, ${target.lon.toFixed(2)})`
+              : lang === 'es'
+                ? 'sin ubicar, toca el mapa'
+                : 'not located, tap the map'}
           </span>
         </span>
         {!isFullscreen && onPinCoords && (

@@ -57,12 +57,55 @@ const MALE_EN_HINTS = [
 
 const ROBOTIC_HINTS = ['espeak', 'festival', 'flite', 'pico', 'mbrola'];
 
+type CloudTtsState = 'unknown' | 'ok' | 'unavailable';
+// Si /api/tts responde 503 (sin clave de Google configurada) o 429, no se vuelve a
+// pedir durante la sesión: la voz del navegador arranca sin esperar a la red.
+let cloudTtsState: CloudTtsState = 'unknown';
+
 class VoiceNarratorEngine {
   private introAudio: HTMLAudioElement | null = null;
   private speaking = false;
   private activeToken = 0;
   private pauseTimer: number | null = null;
   private endCallback: (() => void) | null = null;
+  private cachedVoices: SpeechSynthesisVoice[] = [];
+  private primed = false;
+  // iOS descarta utterances sin referencia viva: se guarda la actual para que no se la
+  // lleve el recolector de basura a mitad de frase.
+  private currentUtterance: SpeechSynthesisUtterance | null = null;
+
+  constructor() {
+    this.prime();
+  }
+
+  /** Precarga las voces del navegador al arrancar (iOS las deja vacías hasta voiceschanged). */
+  public prime(): void {
+    if (this.primed || !this.isSupported()) return;
+    this.primed = true;
+    const synth = window.speechSynthesis;
+    this.cachedVoices = synth.getVoices();
+    synth.addEventListener('voiceschanged', () => {
+      this.cachedVoices = synth.getVoices();
+    });
+  }
+
+  /**
+   * iPhone/iPad solo permiten usar la voz del navegador si la PRIMERA llamada a speak()
+   * ocurre dentro del gesto del usuario (toque en el botón). El resto del narrador es
+   * asíncrono (espera audios y red), así que aquí se "desbloquea" de forma sincrónica.
+   */
+  public unlock(): void {
+    if (!this.isSupported()) return;
+    try {
+      const synth = window.speechSynthesis;
+      const warmUp = new SpeechSynthesisUtterance(' ');
+      warmUp.volume = 0;
+      warmUp.rate = 2;
+      synth.speak(warmUp);
+    } catch {
+      // ignore
+    }
+  }
 
   public isSupported(): boolean {
     return typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -106,9 +149,13 @@ class VoiceNarratorEngine {
 
   private async loadVoices(): Promise<SpeechSynthesisVoice[]> {
     if (!this.isSupported()) return [];
+    if (this.cachedVoices.length > 0) return this.cachedVoices;
     const synth = window.speechSynthesis;
     const initial = synth.getVoices();
-    if (initial.length > 0) return initial;
+    if (initial.length > 0) {
+      this.cachedVoices = initial;
+      return initial;
+    }
 
     return new Promise((resolve) => {
       let resolved = false;
@@ -116,7 +163,8 @@ class VoiceNarratorEngine {
         if (resolved) return;
         resolved = true;
         synth.removeEventListener('voiceschanged', done);
-        resolve(synth.getVoices());
+        this.cachedVoices = synth.getVoices();
+        resolve(this.cachedVoices);
       };
       synth.addEventListener('voiceschanged', done);
       window.setTimeout(done, 400);
@@ -187,6 +235,8 @@ class VoiceNarratorEngine {
     onEnd,
     onError,
   }: SpeakOptions): Promise<void> {
+    // Sincrónico, dentro del gesto del usuario (botón "Escuchar mensaje de voz").
+    this.unlock();
     const customVoiceUrl = await getCustomAudioUrl('voice');
     if (!this.isSupported() && !customVoiceUrl) {
       onError?.();
@@ -205,6 +255,11 @@ class VoiceNarratorEngine {
       if (this.activeToken !== token) return;
       this.speaking = false;
       this.introAudio = null;
+      if (this.currentUtterance) {
+        this.currentUtterance.onend = null;
+        this.currentUtterance.onerror = null;
+        this.currentUtterance = null;
+      }
       royalAudio.setDucking(false);
       this.endCallback = null;
       if (errored) onError?.();
@@ -275,6 +330,7 @@ class VoiceNarratorEngine {
         };
 
         utterance.onerror = () => finish(true);
+        this.currentUtterance = utterance;
         synth.speak(utterance);
       };
 
@@ -381,16 +437,26 @@ class VoiceNarratorEngine {
 const ttsCache = new Map<string, string>();
 
 async function fetchGoogleCloudTtsAudio(text: string, lang: Lang): Promise<string | null> {
+  if (cloudTtsState === 'unavailable') return null;
   const key = `${lang}:${text}`;
   const cached = ttsCache.get(key);
   if (cached) return cached;
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 7000);
   try {
     const res = await fetch('/api/tts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, lang }),
+      signal: controller.signal,
     });
+    if (res.status === 503 || res.status === 429) {
+      // Sin clave de Google configurada (tts_not_configured) o límite alcanzado:
+      // no repetir la petición en cada reproducción.
+      cloudTtsState = 'unavailable';
+      return null;
+    }
     if (!res.ok) return null;
     const data = (await res.json().catch(() => null)) as {
       ok?: boolean;
@@ -400,9 +466,12 @@ async function fetchGoogleCloudTtsAudio(text: string, lang: Lang): Promise<strin
 
     const dataUrl = `data:audio/mp3;base64,${data.audioBase64}`;
     ttsCache.set(key, dataUrl);
+    cloudTtsState = 'ok';
     return dataUrl;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

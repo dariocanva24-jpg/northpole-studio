@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, MapPin } from 'lucide-react';
 import type { Lang } from '../types/studio';
+import { TRANSLATIONS } from '../i18n/translations';
 import { searchGlobalPlaces, type GeocodingMatch } from '../utils/worldMapGeo';
 
 interface CityAutocompleteInputProps {
@@ -53,6 +54,7 @@ export function CityAutocompleteInput({
   const [matches, setMatches] = useState<GeocodingMatch[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [noResults, setNoResults] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const skipValueRef = useRef<string | null>(null);
   const userTypedRef = useRef(false);
@@ -91,11 +93,13 @@ export function CityAutocompleteInput({
         const res = await searchGlobalPlaces(q, lang, controller.signal);
         if (!controller.signal.aborted && userTypedRef.current) {
           setMatches(res);
+          setNoResults(res.length === 0);
           setOpen(res.length > 0);
         }
       } catch {
         if (!controller.signal.aborted) {
           setMatches([]);
+          setNoResults(true);
           setOpen(false);
         }
       } finally {
@@ -135,6 +139,7 @@ export function CityAutocompleteInput({
             skipValueRef.current = null;
             if (nextVal.trim().length < 3) {
               setMatches([]);
+              setNoResults(false);
               setOpen(false);
               setLoading(false);
             }
@@ -155,6 +160,10 @@ export function CityAutocompleteInput({
           placeholder={placeholder}
           aria-label={ariaLabel}
           autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          inputMode="search"
           className={
             compact
               ? 'h-10 w-full rounded-xl border border-gold-bright/30 bg-night-navy pl-9 pr-9 text-xs font-medium text-ivory placeholder:text-ivory-slate focus:border-gold-bright focus:outline-none sm:text-sm'
@@ -169,6 +178,15 @@ export function CityAutocompleteInput({
         )}
       </div>
 
+      {noResults && !loading && value.trim().length >= 3 && (
+        <p
+          role="status"
+          className="mt-1.5 rounded-lg border border-gold-royal/25 bg-night-panel px-3 py-2 text-[11px] leading-relaxed text-ivory-muted"
+        >
+          {TRANSLATIONS[lang].profileBar.cityNoResults.replace('{q}', value.trim())}
+        </p>
+      )}
+
       {open && matches.length > 0 && (
         <ul
           role="listbox"
@@ -178,6 +196,7 @@ export function CityAutocompleteInput({
             <li key={item.id}>
               <button
                 type="button"
+                onPointerDown={(e) => e.preventDefault()}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => handleSelect(item)}
                 className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-ivory transition-colors hover:bg-gold-bright/15 hover:text-gold-bright sm:text-sm"

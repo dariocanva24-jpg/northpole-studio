@@ -79,3 +79,19 @@ export function getTierPriceLabel(tier: AccessTier, lang: Lang): string {
   }
   return lang === 'es' ? cfg.priceEs : cfg.priceEn;
 }
+
+/** Nombre corto del pase usado en los botones de compra (portada y ventana de activación). */
+export function getTierShortTitle(tier: AccessTier, lang: Lang): string {
+  if (lang === 'es') {
+    return tier === 'uno' ? 'Pase Único' : tier === 'familiar' ? 'Pase Familiar' : 'Pase Casa Grande';
+  }
+  return tier === 'uno' ? 'Single Pass' : tier === 'familiar' ? 'Family Pass' : 'Big House Pass';
+}
+
+/** Texto del botón de compra, idéntico en la portada y en la ventana "Activar". */
+export function getBuyCtaLabel(tier: AccessTier, lang: Lang): string {
+  const price = getTierPriceLabel(tier, lang);
+  return lang === 'es'
+    ? `✨ Obtener ${getTierShortTitle(tier, lang)} ahora (${price})`
+    : `✨ Get the ${getTierShortTitle(tier, lang)} now (${price})`;
+}

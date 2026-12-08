@@ -12,7 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import type { AccessTier, Lang, ModuleId, VerifyReason } from '../types/studio';
-import { getTierPriceLabel, isEarlyBirdActive, SITE_CONFIG } from '../config/site';
+import { SITE_CONFIG, getBuyCtaLabel, getTierPriceLabel, isEarlyBirdActive } from '../config/site';
 import { TRANSLATIONS } from '../i18n/translations';
 import { trackEvent } from '../utils/analytics';
 import { verifyAccessCode, type LicenseVerifyResult } from '../utils/auth';
@@ -299,9 +299,7 @@ export function LandingAccess({
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span>
-                    {isEs
-                      ? `✨ Obtener ${tierCards.find((c) => c.id === selectedTier)?.shortTitle ?? ''} ahora (${getTierPriceLabel(selectedTier, lang)})`
-                      : `✨ Get the ${tierCards.find((c) => c.id === selectedTier)?.shortTitle ?? ''} now (${getTierPriceLabel(selectedTier, lang)})`}
+                    {getBuyCtaLabel(selectedTier, lang)}
                   </span>
                 </button>
 

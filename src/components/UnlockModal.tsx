@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, ExternalLink, KeyRound, LockOpen, ShieldCheck, X } from 'lucide-react';
 import type { AccessTier, Lang, VerifyReason } from '../types/studio';
-import { getTierPriceLabel, isEarlyBirdActive, SITE_CONFIG } from '../config/site';
+import { getBuyCtaLabel, getTierPriceLabel, isEarlyBirdActive, SITE_CONFIG } from '../config/site';
 import { TRANSLATIONS } from '../i18n/translations';
 import { trackEvent } from '../utils/analytics';
 import { verifyAccessCode, type LicenseVerifyResult } from '../utils/auth';
@@ -124,16 +124,14 @@ export function UnlockModal({ open, lang, onClose, onUnlocked }: UnlockModalProp
           })}
         </div>
 
-        {/* Direct Gumroad Checkout CTA */}
+        {/* Direct Gumroad Checkout CTA — mismo texto dinámico que el botón de la portada */}
         <button
           type="button"
           onClick={handleCheckout}
           className="btn-lacre mt-4 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm"
         >
-          <ExternalLink className="h-4 w-4" />
-          <span>
-            {t.checkoutBtn} ({getTierPriceLabel(selectedTier, lang)})
-          </span>
+          <ExternalLink className="h-4 w-4 shrink-0" />
+          <span className="text-center">{getBuyCtaLabel(selectedTier, lang)}</span>
         </button>
 
         {checkoutNotice && (

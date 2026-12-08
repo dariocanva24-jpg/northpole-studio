@@ -3,6 +3,7 @@ import {
   Camera,
   Download,
   FlipHorizontal2,
+  Lock,
   Image as ImageIcon,
   Move,
   Sliders,
@@ -20,12 +21,14 @@ export type VisitorSpriteKind = 'santa' | 'reyes';
 interface ModuleNightProofProps {
   lang: Lang;
   accessMode: AccessMode;
+  onRequestUnlock: () => void;
   defaultEntity: VisitorSpriteKind;
 }
 
 export function ModuleNightProof({
   lang,
   accessMode,
+  onRequestUnlock,
   defaultEntity,
 }: ModuleNightProofProps) {
   const t = TRANSLATIONS[lang].proof;
@@ -239,7 +242,12 @@ export function ModuleNightProof({
   };
 
   const handleDownload = () => {
-    // En demo se permite descargar: el canvas ya lleva la marca de agua quemada.
+    // En modo ejemplo NO se guarda: se pide activar el acceso (el fotomontaje sin marca
+    // de agua es parte del pase). La vista previa con marca de agua queda en pantalla.
+    if (isDemo) {
+      onRequestUnlock();
+      return;
+    }
     const canvas = canvasRef.current;
     if (!canvas) return;
     const link = document.createElement('a');
@@ -438,8 +446,8 @@ export function ModuleNightProof({
           onClick={handleDownload}
           className="btn-royal flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm"
         >
-          <Download className="h-4 w-4" strokeWidth={2.2} />
-          <span>{t.downloadProof}</span>
+          {isDemo ? <Lock className="h-4 w-4" strokeWidth={2.2} /> : <Download className="h-4 w-4" strokeWidth={2.2} />}
+          <span>{isDemo ? t.downloadProofLocked : t.downloadProof}</span>
         </button>
 
         {isDemo && <p className="text-center text-xs text-ivory-dim">{t.lockedDesc}</p>}

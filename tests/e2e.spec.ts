@@ -229,9 +229,19 @@ try {
   assert.equal(a8.status, 200);
   assert.match(a8.headers.get('content-type') || '', /image\/png/);
 
-  const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  // Micrófono simulado: permite probar la grabación de voz del padre en headless.
+  const browser = await chromium.launch({
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+  });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    acceptDownloads: true,
+  });
   const page = await context.newPage();
+  let demoDownloads = 0;
+  page.on('download', () => {
+    demoDownloads += 1;
+  });
   const errors: string[] = [];
   page.on('pageerror', (e: Error) => errors.push(e.message));
   page.on('console', (m: { type: () => string; text: () => string }) => {
@@ -261,9 +271,36 @@ try {
   await page.getByRole('button', { name: 'Activar acceso' }).click();
   await page.getByText(/No pudimos comprobar el código ahora por red/i).waitFor({ state: 'visible' });
 
+  // v3.6: en modo ejemplo NINGUNA descarga se dispara; los botones abren la activación.
+  await page.goto('http://127.0.0.1:4179/', { waitUntil: 'networkidle' });
+  await page.getByText(/Probar ejemplo gratis/i).click();
+  await page.getByText(/Hugo|Lucía|Emma/).first().waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Foto', exact: true }).first().click();
+  const lockedSave = page.getByRole('button', { name: /Activar acceso para guardar/ });
+  await lockedSave.waitFor({ state: 'visible' });
+  await lockedSave.click();
+  await page.locator('#unlock-modal-title').waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Certificado', exact: true }).first().click();
+  await page.getByRole('button', { name: /Activar acceso para descargar/ }).first().waitFor({
+    state: 'visible',
+  });
+  assert.equal(demoDownloads, 0, 'Demo mode must not download any file');
+
   // Test #2 & #4 & #6: /activar?key=KEY-UNO-100 unlocks (max 1 child), persists after localStorage.clear()
   await page.goto('http://127.0.0.1:4179/activar?key=KEY-UNO-100', { waitUntil: 'networkidle' });
   await page.getByText(/Pase Único: 1 niño/i).waitFor({ state: 'visible' });
+
+  // v3.6: grabación de voz del padre con el micrófono (acceso activado) -> se guarda como voz
+  await page.getByRole('button', { name: /Editar datos del niño/i }).first().click();
+  await page.getByRole('button', { name: 'Grabar mi voz' }).first().waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Grabar mi voz' }).first().click();
+  await page.getByText(/Grabando:/).waitFor({ state: 'visible', timeout: 15000 });
+  await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: 'Detener', exact: true }).click();
+  await page.getByRole('button', { name: /Usar esta grabación/ }).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: /Usar esta grabación/ }).click();
+  await page.getByText(/mi-voz-grabada/).first().waitFor({ state: 'visible' });
 
   // Clear localStorage and reload -> MUST stay unlocked via HttpOnly dm_session cookie!
   await page.evaluate(() => localStorage.clear());
@@ -340,7 +377,7 @@ try {
   assert.equal(errors.length, 0, 'Unexpected console/page errors: ' + errors.join('; '));
   await browser.close();
   console.log(
-    'test:e2e passed (A1-A8, build CUIT check, cookie persistence, 1/4/8 child limits, demo QR personalization, campaign dates, zero errors).',
+    'test:e2e passed (A1-A8, build CUIT check, cookie persistence, 1/4/8 child limits, demo QR personalization, campaign dates, demo downloads gated, voice recorder, zero errors).',
   );
 } finally {
   server.close();

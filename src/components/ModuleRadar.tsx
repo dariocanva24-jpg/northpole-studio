@@ -26,6 +26,7 @@ import { WaxSealIcon } from './RoyalCrest';
 interface ModuleRadarProps {
   profile: ChildProfile;
   profileIndex: number;
+  isDemo: boolean;
   lang: Lang;
   soundEnabled: boolean;
   onToggleSound: () => void;
@@ -34,6 +35,7 @@ interface ModuleRadarProps {
 export function ModuleRadar({
   profile,
   profileIndex,
+  isDemo,
   lang,
   soundEnabled,
   onToggleSound,
@@ -339,7 +341,7 @@ export function ModuleRadar({
               </button>
               {!isFullscreen && (
                 <p className="text-center text-[11px] leading-snug text-ivory-dim">
-                  {voiceT.customVoiceHint}
+                  {isDemo ? voiceT.customVoiceHintDemo : voiceT.customVoiceHint}
                 </p>
               )}
             </div>
