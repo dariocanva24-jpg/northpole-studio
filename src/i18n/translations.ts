@@ -321,7 +321,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
         'ayudó muchísimo en casa durante todo el año',
         'se esforzó con alegría en el colegio',
         'cuidó con cariño a su familia y amigos',
-        'durmió solito en su cama como un campeón',
+        'durmió toda la noche en su cama sin miedo',
         'compartió sus juguetes con generosidad',
         'demostró gran valentía ante nuevos retos',
       ],
@@ -346,8 +346,8 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       removeSiblingBtn: 'Quitar',
       removeSiblingConfirm: '¿Quitar a {name} de tu pase?',
       removeSiblingLast: 'Debe quedar al menos un niño en el pase.',
-      demoEditTitle: 'Modo ejemplo: probá con los datos de tu hijo',
-      demoEditDesc: 'Editá nombre, edad, ciudad, logro y regalo para ver cómo queda la carta y el certificado. Todo lo que se genera lleva la marca de agua EJEMPLO. Activa tu acceso para descargar sin marca y subir tu voz.',
+      demoEditTitle: 'Modo ejemplo: prueba con los datos de tu hijo',
+      demoEditDesc: 'Edita el nombre, la edad, la ciudad, el logro y el regalo para ver cómo queda la carta y el certificado. Todo lo que se genera lleva la marca de agua EJEMPLO. Activa tu acceso para descargar sin marca y subir tu voz.',
     },
     customAudio: {
       sectionTitle: 'Audios personalizados (opcional)',
@@ -397,7 +397,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       downloadPng: 'Imagen WhatsApp',
       downloadPdf: 'Descargar certificado PDF',
       lockedTitle: 'Descarga bloqueada en modo ejemplo',
-      lockedDesc: 'Podés descargar la vista con marca de agua. Activa tu acceso para el PDF listo para imprimir, sin marca.',
+      lockedDesc: 'Puedes descargar la vista con marca de agua. Activa tu acceso para obtener el PDF listo para imprimir, sin marca.',
       demoWatermark: 'EJEMPLO · DOS MAÑANAS',
       qrHint: 'Escanéalo y sale su nombre de pila. Nada más (sin apellidos, ciudad ni edad).',
       previewVerification: 'Probar vista del QR',
@@ -450,7 +450,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
     },
     proof: {
       title: 'Bonus · Fotomontaje Nocturno',
-      subtitle: 'Sube una foto de tu árbol con luces bajas y coloca al visitante arrastrándolo con el dedo.',
+      subtitle: 'Sube una foto de tu árbol con luces bajas y coloca al visitante arrastrándolo con el dedo. Es un fotomontaje decorativo para imaginar la visita, no una fotografía real.',
       uploadPhoto: 'Subir foto',
       useSamplePhoto: 'Salón de ejemplo',
       flipLabel: 'Voltear',
@@ -465,7 +465,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       camOverlayLabel: 'Filtro cámara nocturna (REC)',
       dragHint: 'Arrastra al personaje directamente sobre la foto para ubicarlo junto al árbol.',
       downloadProof: 'Guardar fotomontaje',
-      lockedDesc: 'Podés guardar la prueba con marca de agua. Activa tu acceso para guardarla sin marca.',
+      lockedDesc: 'Puedes guardar el fotomontaje con marca de agua. Activa tu acceso para guardarlo sin marca.',
     },
     vault: {
       title: 'Bonus · Bóveda de Imprimibles A4',
@@ -475,7 +475,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       fullPackDesc:
         'Incluye los certificados con QR vectorial, fotomontaje enmarcado, huellas, etiquetas y guía de impresión.',
       fullPackBtn: 'Descargar pack completo PDF',
-      lockedLabel: 'Modo ejemplo: podés descargar los PDFs con marca de agua. Activa tu acceso para descargarlos sin marca.',
+      lockedLabel: 'Modo ejemplo: puedes descargar los PDFs con marca de agua. Activa tu acceso para descargarlos sin marca.',
       items: {
         footprintsTitle: 'Huellas Recortables',
         footprintsDesc: 'Siluetas de botas y camellos para harina o nieve.',

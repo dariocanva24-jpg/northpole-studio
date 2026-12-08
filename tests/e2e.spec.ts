@@ -279,10 +279,68 @@ try {
   }
   await page.getByText(/Máximo 8 niños en tu pase/i).waitFor({ state: 'visible' });
 
+  // v3.5: la vista previa del QR en modo ejemplo muestra el niño/entidad editados (Hugo · Reyes),
+  // no la muestra Lucía · Correo del Polo Norte.
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page2 = await ctx2.newPage();
+  await page2.goto('http://127.0.0.1:4179/?demo_qr=1&lang=es&entity=reyes&fn=Hugo%20Garc%C3%ADa', {
+    waitUntil: 'networkidle',
+  });
+  await page2.getByText('Hugo', { exact: true }).waitFor({ state: 'visible' });
+  const verifyBody = (await page2.locator('body').textContent()) || '';
+  assert.ok(verifyBody.includes('Comitiva de Oriente'), 'Demo QR preview must show the selected entity (Reyes)');
+  assert.ok(
+    !verifyBody.includes('Lucía') && !verifyBody.includes('Correo del Polo Norte'),
+    'Demo QR preview must not show the Lucía sample',
+  );
+  await ctx2.close();
+
+  // v3.5: el sello de fecha del fotomontaje se calcula según la campaña en curso.
+  const cdTmp = '/tmp/dos-mananas-campaign-dates';
+  fs.rmSync(cdTmp, { recursive: true, force: true });
+  execFileSync(
+    'npx',
+    [
+      'tsc',
+      '--ignoreConfig',
+      '--outDir',
+      cdTmp,
+      '--module',
+      'esnext',
+      '--moduleResolution',
+      'bundler',
+      '--target',
+      'es2022',
+      '--skipLibCheck',
+      'src/utils/campaignDates.ts',
+    ],
+    { stdio: 'inherit' },
+  );
+  fs.writeFileSync(path.join(cdTmp, 'package.json'), JSON.stringify({ type: 'module' }));
+  const findJs = (dir: string): string => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        const nested = findJs(full);
+        if (nested) return nested;
+      } else if (entry.name === 'campaignDates.js') return full;
+    }
+    return '';
+  };
+  const campaignMod = await import(pathToFileURL(findJs(cdTmp)).href);
+  assert.equal(campaignMod.formatCampaignNightStamp('reyes', 'es', new Date(2026, 11, 15)), '06 ENE 2027 · 02:41:19');
+  assert.equal(campaignMod.formatCampaignNightStamp('santa', 'es', new Date(2026, 11, 15)), '25 DIC 2026 · 02:18:44');
+  assert.equal(campaignMod.formatCampaignNightStamp('reyes', 'es', new Date(2026, 11, 31)), '06 ENE 2027 · 02:41:19');
+  assert.equal(campaignMod.formatCampaignNightStamp('santa', 'es', new Date(2027, 0, 3)), '25 DIC 2026 · 02:18:44');
+  assert.equal(campaignMod.formatCampaignNightStamp('reyes', 'es', new Date(2027, 0, 3)), '06 ENE 2027 · 02:41:19');
+  assert.equal(campaignMod.formatCampaignNightStamp('reyes', 'es', new Date(2027, 1, 1)), '06 ENE 2028 · 02:41:19');
+  assert.equal(campaignMod.formatCampaignNightStamp('santa', 'en', new Date(2026, 11, 15)), '25 DEC 2026 · 02:18:44');
+  assert.equal(campaignMod.formatCampaignNightStamp('reyes', 'en', new Date(2026, 11, 15)), '25 DEC 2026 · 02:18:44');
+
   assert.equal(errors.length, 0, 'Unexpected console/page errors: ' + errors.join('; '));
   await browser.close();
   console.log(
-    'test:e2e passed (A1-A8, build CUIT check, cookie persistence, 1/4/8 child limits, zero errors).',
+    'test:e2e passed (A1-A8, build CUIT check, cookie persistence, 1/4/8 child limits, demo QR personalization, campaign dates, zero errors).',
   );
 } finally {
   server.close();

@@ -17,17 +17,23 @@ export async function registerCertificateVerifyUrl(
   const origin =
     typeof window !== 'undefined' ? window.location.origin : 'https://dosmananas.com';
 
+  const effectiveEntity: EntityId = lang === 'en' ? 'santa' : profile.entity;
+  const firstName = ((profile.name || '').trim().split(/\s+/)[0]) || (lang === 'es' ? 'Lucía' : 'Emma');
+
   if (isDemo) {
+    // La vista previa del QR debe mostrar el niño/entidad editados en el ejemplo
+    // (no la muestra Lucía/Emma), también al escanearlo desde otro navegador.
+    const params = new URLSearchParams({
+      demo_qr: '1',
+      lang,
+      entity: effectiveEntity,
+      fn: firstName,
+    });
     return {
-      verifyUrl: `${origin}/?demo_qr=1&lang=${lang}`,
+      verifyUrl: `${origin}/?${params.toString()}`,
       certId: null,
     };
   }
-
-  const effectiveEntity: EntityId = lang === 'en' ? 'santa' : profile.entity;
-  const firstName = (profile.name || (lang === 'es' ? 'Lucía' : 'Emma'))
-    .trim()
-    .split(/\s+/)[0];
   const sessionToken = loadSessionToken();
 
   try {

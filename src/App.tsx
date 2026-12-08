@@ -59,9 +59,11 @@ function parseVerifyFromLocation(search: string, pathname: string): Verification
   const entity: EntityId = rawEntity === 'reyes' && lang === 'es' ? 'reyes' : 'santa';
 
   if (params.get('demo_qr') === '1') {
+    // Nombre del niño editado en el ejemplo (fn); si falta, la muestra por defecto.
+    const demoFirst = ((params.get('fn') || '').trim().split(/\s+/)[0]) || (lang === 'es' ? 'Lucía' : 'Emma');
     return {
       id: 'demo',
-      firstName: lang === 'es' ? 'Lucía' : 'Emma',
+      firstName: demoFirst,
       entity,
       lang,
       status: 'demo',

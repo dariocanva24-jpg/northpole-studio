@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import reyesSpriteUrl from '../assets/reyes-sprite.png';
 import sampleLivingRoomUrl from '../assets/sample-living-room.jpg';
+import { formatCampaignNightStamp } from '../utils/campaignDates';
 import santaSpriteUrl from '../assets/santa-sprite.png';
 import type { AccessMode, Lang } from '../types/studio';
 import { TRANSLATIONS } from '../i18n/translations';
@@ -138,8 +139,8 @@ export function ModuleNightProof({
       ctx.textBaseline = 'middle';
       ctx.fillText('REC · CAM 01', pad + 34, pad + 17);
 
-      const stamp =
-        visitor === 'reyes' && lang === 'es' ? '06 ENE 2026 · 02:41:19' : '25 DEC 2026 · 02:18:44';
+      // Fecha de la campaña en curso (Navidad/Reyes más próximos), no una fecha fija.
+      const stamp = formatCampaignNightStamp(visitor, lang);
       ctx.fillStyle = 'rgba(10, 14, 24, 0.58)';
       ctx.beginPath();
       ctx.roundRect(w - pad - 242, h - pad - 34, 242, 34, 8);
@@ -242,7 +243,7 @@ export function ModuleNightProof({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const link = document.createElement('a');
-    link.download = `prueba-magica-2026-${visitor}.png`;
+    link.download = lang === 'en' ? `photomontage-${visitor}.png` : `fotomontaje-${visitor}.png`;
     link.href = canvas.toDataURL('image/png', 1.0);
     link.click();
   };

@@ -408,18 +408,30 @@ async function fetchGoogleCloudTtsAudio(text: string, lang: Lang): Promise<strin
 
 export const voiceNarrator = new VoiceNarratorEngine();
 
+// Normaliza un texto escrito por el padre para insertarlo en mitad de una frase de la carta:
+// quita la puntuación final y baja la mayúscula inicial (salvo siglas), de modo que
+// "Aprendió a nadar." -> "...que este año aprendió a nadar".
+export function normalizeInlineText(value: string | undefined, fallback: string): string {
+  const cleaned = (value || '').trim().replace(/[\s.,;:!]+$/u, '');
+  if (!cleaned) return fallback;
+  const firstWord = cleaned.split(/\s+/)[0] ?? '';
+  if (firstWord.length > 1 && firstWord === firstWord.toUpperCase()) return cleaned;
+  return cleaned.charAt(0).toLowerCase() + cleaned.slice(1);
+}
+
 export function buildCertificateSpeech(profile: ChildProfile, lang: Lang): string {
   const name = (profile.name || (lang === 'es' ? 'Sofía' : 'Emma')).trim();
   const city = (profile.city || (lang === 'es' ? 'Madrid' : 'London')).trim();
-  const achievement = (
-    profile.achievement ||
-    (lang === 'es'
+  const achievement = normalizeInlineText(
+    profile.achievement,
+    lang === 'es'
       ? 'aprendió a montar en bici sin ruedines'
-      : 'learned to ride a bike without training wheels')
-  ).trim();
-  const gift = (
-    profile.gift || (lang === 'es' ? 'una sorpresa muy especial' : 'a very special surprise')
-  ).trim();
+      : 'learned to ride a bike without training wheels',
+  );
+  const gift = normalizeInlineText(
+    profile.gift,
+    lang === 'es' ? 'una sorpresa muy especial' : 'a very special surprise',
+  );
   const advice = (profile.advice || '').trim();
   const adviceSuffix = advice ? ` ${advice}` : '';
   const entity: EntityId = lang === 'en' ? 'santa' : profile.entity;
@@ -450,15 +462,16 @@ export function buildLetterParagraphs(
 ): LetterParagraphs {
   const name = (profile.name || (lang === 'es' ? 'Lucía' : 'Emma')).trim();
   const city = (profile.city || (lang === 'es' ? 'Sevilla' : 'London')).trim();
-  const achievement = (
-    profile.achievement ||
-    (lang === 'es'
+  const achievement = normalizeInlineText(
+    profile.achievement,
+    lang === 'es'
       ? 'aprendió a montar en bici sin ruedines'
-      : 'learned to ride a bike without training wheels')
-  ).trim();
-  const gift = (
-    profile.gift || (lang === 'es' ? 'una sorpresa muy especial' : 'a very special surprise')
-  ).trim();
+      : 'learned to ride a bike without training wheels',
+  );
+  const gift = normalizeInlineText(
+    profile.gift,
+    lang === 'es' ? 'una sorpresa muy especial' : 'a very special surprise',
+  );
   const entity: EntityId = lang === 'en' ? 'santa' : profile.entity;
   const v = Math.abs(variantIndex) % 4;
 
@@ -499,7 +512,7 @@ export function buildLetterParagraphs(
   if (entity === 'reyes') {
     const variants: LetterParagraphs[] = [
       {
-        salutation: `Querido/a ${name},`,
+        salutation: `Hola, ${name}:`,
         body: `Desde la ruta de Oriente hemos seguido la estrella hasta ${city}, muy orgullosos de saber que este año ${achievement}.`,
         giftLine: `Ya anotamos en nuestro pergamino de viaje tu ilusión por ${gift}.`,
         traditionLine: `No olvides dejar tus zapatos limpios y un poco de agua para los camellos.`,
@@ -513,11 +526,11 @@ export function buildLetterParagraphs(
         closing: `Que esta noche sueñes en grande; en unas horas pasamos por tu salón.`,
       },
       {
-        salutation: `Para nuestro/a gran amigo/a ${name}:`,
+        salutation: `Para ${name}, con cariño de tus Reyes de Oriente:`,
         body: `Las estrellas nos contaron lo bien que te has portado en ${city} y nos emocionó saber que ${achievement}.`,
         giftLine: `En la caravana hemos guardado sitio preferente recordando ${gift}.`,
         traditionLine: `Deja un cuenco con agua fresca para los camellos y los zapatos bien ordenados.`,
-        closing: `Cierra los ojos tranquilo/a: la mañana del 6 de enero te espera una sorpresa.`,
+        closing: `Cierra los ojos y descansa: la mañana del 6 de enero te espera una sorpresa.`,
       },
       {
         salutation: `Un abrazo desde Oriente, ${name},`,
@@ -532,7 +545,7 @@ export function buildLetterParagraphs(
 
   const santaEsVariants: LetterParagraphs[] = [
     {
-      salutation: `Querido/a ${name},`,
+      salutation: `Para ${name}, con cariño desde el Polo Norte,`,
       body: `Junto a la chimenea de mi cabaña, mis elfos y yo sonreímos al ver desde ${city} que este año ${achievement}.`,
       giftLine: `He guardado un rincón especial en el trineo recordando tu deseo de ${gift}.`,
       traditionLine: `Deja un vaso de leche y unas galletas junto al árbol antes de dormir.`,
@@ -546,7 +559,7 @@ export function buildLetterParagraphs(
       closing: `Acuéstate temprano hoy y deja que la noche haga su trabajo.`,
     },
     {
-      salutation: `Mi querido/a ${name} en ${city},`,
+      salutation: `Un mensaje muy especial para ${name}, en ${city},`,
       body: `Aunque haya mucha nieve por aquí, nos llegó clarísima la noticia de que este año ${achievement}.`,
       giftLine: `Mamá Noel me ayudó a revisar la bolsa del trineo pensando en ${gift}.`,
       traditionLine: `Prepara tus calcetines y un vaso de leche antes de apagar la luz.`,
