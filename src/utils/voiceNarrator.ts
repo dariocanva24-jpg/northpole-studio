@@ -236,8 +236,12 @@ class VoiceNarratorEngine {
     onError,
   }: SpeakOptions): Promise<void> {
     // Sincrónico, dentro del gesto del usuario (botón "Escuchar mensaje de voz").
+    const requestToken = this.activeToken;
     this.unlock();
     const customVoiceUrl = await getCustomAudioUrl('voice');
+    // Si se pulsó "Colgar"/"Detener" (o el componente se desmontó) mientras cargaba
+    // la voz grabada, no se arranca el audio: stop() ya incrementó el token.
+    if (requestToken !== this.activeToken) return;
     if (!this.isSupported() && !customVoiceUrl) {
       onError?.();
       return;
@@ -473,6 +477,29 @@ async function fetchGoogleCloudTtsAudio(text: string, lang: Lang): Promise<strin
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Guion corto de la "llamada" de Papá Noel / Reyes con el nombre, la ciudad y el logro del niño. */
+export function buildCallSpeech(profile: ChildProfile, lang: Lang): string {
+  const name = (profile.name || (lang === 'es' ? 'Lucía' : 'Emma')).trim().split(/\s+/)[0];
+  const city = (profile.city || (lang === 'es' ? 'Sevilla' : 'London')).trim();
+  const achievement = normalizeInlineText(
+    profile.achievement,
+    lang === 'es'
+      ? 'aprendió a montar en bici sin ruedines'
+      : 'learned to ride a bike without training wheels',
+  );
+  const advice = (profile.advice || '').trim();
+  const adviceLine = advice ? ` ${advice}` : '';
+  const entity: EntityId = lang === 'en' ? 'santa' : profile.entity;
+
+  if (lang === 'en') {
+    return `Hello? Hello? Is that ${name}? Ho, ho, ho! It's me, Santa Claus, calling from my workshop at the North Pole. My elves told me that this year you ${achievement}, and I am so proud of you.${adviceLine} Tonight my sleigh flies over ${city}, so leave a couple of cookies by the tree and go to bed early. Sleep tight, ${name}. See you very soon. Ho, ho, ho!`;
+  }
+  if (entity === 'reyes') {
+    return `¿Hola? ¿Eres ${name}? ¡Hola! Soy Melchor, y te llamo desde Oriente, con Gaspar y Baltasar aquí a mi lado. Hemos visto que este año ${achievement}, y estamos muy contentos contigo.${adviceLine} Esta noche seguimos la estrella hasta ${city}: deja tus zapatos bien limpios junto a la puerta y un poco de agua para los camellos. Ahora descansa, ${name}. Que duermas bien. ¡Nos vemos muy pronto!`;
+  }
+  return `¿Hola? ¿Eres ${name}? ¡Ho, ho, ho! Soy Papá Noel, y te llamo desde mi taller del Polo Norte, entre juguetes y renos. Mis elfos me han contado que este año ${achievement}, y estoy muy orgulloso de ti.${adviceLine} Esta noche mi trineo pasa por ${city}, así que deja unas galletas junto al árbol y acuéstate pronto. Descansa, ${name}. ¡Nos vemos muy pronto! ¡Ho, ho, ho!`;
 }
 
 export const voiceNarrator = new VoiceNarratorEngine();

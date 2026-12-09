@@ -158,6 +158,25 @@ export interface StudioStrings {
     customVoiceHint: string;
     customVoiceHintDemo: string;
   };
+  call: {
+    btnSanta: string;
+    btnReyes: string;
+    childBtnSanta: string;
+    childBtnReyes: string;
+    incoming: string;
+    mobileLabel: string;
+    answer: string;
+    decline: string;
+    inCall: string;
+    speaking: string;
+    listening: string;
+    hangUp: string;
+    speakerOn: string;
+    speakerOff: string;
+    ended: string;
+    endedNote: string;
+    close: string;
+  };
   radar: {
     title: string;
     subtitle: string;
@@ -455,6 +474,25 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       unsupported: 'Tu navegador no permite lectura en voz alta.',
       customVoiceHint: 'Consejo: en «Editar datos» puedes grabar tu voz con el micrófono o subir un audio para que la carta suene real.',
       customVoiceHintDemo: 'Consejo: al activar tu acceso puedes grabar tu propia voz o subir un audio para que la carta suene real.',
+    },
+    call: {
+      btnSanta: '📞 Llamada de Papá Noel',
+      btnReyes: '📞 Llamada de los Reyes Magos',
+      childBtnSanta: '📞 Hablar con Papá Noel',
+      childBtnReyes: '📞 Hablar con los Reyes Magos',
+      incoming: 'Llamada entrante…',
+      mobileLabel: 'Llamada mágica',
+      answer: 'Contestar',
+      decline: 'Rechazar',
+      inCall: 'En llamada',
+      speaking: 'Hablando…',
+      listening: 'Escucha con atención, {name}',
+      hangUp: 'Colgar',
+      speakerOn: 'Activar altavoz',
+      speakerOff: 'Quitar altavoz',
+      ended: 'Llamada finalizada',
+      endedNote: '¡Qué bonito hablar contigo! Esta noche llega la visita. Acuéstate pronto y deja todo preparado.',
+      close: 'Cerrar',
     },
     radar: {
       title: 'Radar Nocturno y Carta Real',
@@ -754,6 +792,25 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       unsupported: 'Your browser does not support voice narration.',
       customVoiceHint: 'Tip: under "Edit child details" you can record your own voice with the microphone or upload an audio file.',
       customVoiceHintDemo: 'Tip: once you activate access you can record your own voice or upload an audio file so the letter sounds real.',
+    },
+    call: {
+      btnSanta: '📞 Call from Santa Claus',
+      btnReyes: '📞 Call from Santa Claus',
+      childBtnSanta: '📞 Talk to Santa',
+      childBtnReyes: '📞 Talk to Santa',
+      incoming: 'Incoming call…',
+      mobileLabel: 'Magic call',
+      answer: 'Answer',
+      decline: 'Decline',
+      inCall: 'On call',
+      speaking: 'Speaking…',
+      listening: 'Listen carefully, {name}',
+      hangUp: 'Hang up',
+      speakerOn: 'Turn speaker on',
+      speakerOff: 'Turn speaker off',
+      ended: 'Call ended',
+      endedNote: 'How lovely to talk to you! The visit arrives tonight. Go to bed early and get everything ready.',
+      close: 'Close',
     },
     radar: {
       title: 'Live Sleigh Radar & Royal Dispatch',

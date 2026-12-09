@@ -3,6 +3,7 @@ import {
   Lock,
   Maximize2,
   Music,
+  Phone,
   Radio,
   RotateCcw,
   Sparkles,
@@ -21,6 +22,7 @@ import {
   voiceNarrator,
 } from '../utils/voiceNarrator';
 import { MagicChildRadarCanvas } from './MagicChildRadarCanvas';
+import { SantaCall } from './SantaCall';
 import { WaxSealIcon } from './RoyalCrest';
 
 interface ModuleRadarProps {
@@ -48,6 +50,10 @@ export function ModuleRadar({
 
   const [childFullscreen, setChildFullscreen] = useState(false);
   const [envelopeOpen, setEnvelopeOpen] = useState(false);
+  const [callOpen, setCallOpen] = useState(false);
+  const callT = TRANSLATIONS[lang].call;
+  const callBtnLabel = entityKey === 'reyes' ? callT.btnReyes : callT.btnSanta;
+  const callChildBtnLabel = entityKey === 'reyes' ? callT.childBtnReyes : callT.childBtnSanta;
   const [speakingLang, setSpeakingLang] = useState<Lang | null>(null);
   const [hasCustomVoice, setHasCustomVoice] = useState(false);
   const [altitude, setAltitude] = useState(4180);
@@ -143,10 +149,12 @@ export function ModuleRadar({
 
   const radarExperience = (isFullscreen: boolean) => (
     <div
-      className={`relative ${
+      className={`${
         isFullscreen
-          ? 'bg-enchanted-night fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto px-4 pb-8 pt-5 sm:px-8'
-          : 'card-velvet space-y-3.5 overflow-visible rounded-2xl p-3.5'
+          ? // Solo "fixed" (sin "relative", que en Tailwind se aplica después y anula fixed):
+            // la pantalla del niño debe cubrir cabecera, formulario y menú.
+            'bg-enchanted-night fixed inset-0 z-[60] flex flex-col justify-between overflow-y-auto overscroll-contain px-4 pb-8 pt-5 sm:px-8'
+          : 'card-velvet relative space-y-3.5 overflow-visible rounded-2xl p-3.5'
       }`}
     >
       {/* Top Controls */}
@@ -346,10 +354,29 @@ export function ModuleRadar({
               )}
             </div>
           )}
+
+          {/* Llamada de Papá Noel / Reyes (pantalla de llamada entrante para el niño).
+              Solo se ofrece si hay voz del navegador o voz grabada por el padre. */}
+          {(voiceNarrator.isSupported() || hasCustomVoice) && (
+            <button
+              type="button"
+              onClick={() => {
+                trackEvent('call_play', { lang, entity: entityKey });
+                setCallOpen(true);
+              }}
+              className={`btn-secondary flex cursor-pointer items-center justify-center gap-2 rounded-full text-gold-champagne ${
+                isFullscreen ? 'h-14 w-full px-5 text-sm' : 'h-11 w-full px-4 text-xs'
+              }`}
+            >
+              <Phone className="h-4 w-4" strokeWidth={2} />
+              <span>{isFullscreen ? callChildBtnLabel : callBtnLabel}</span>
+            </button>
+          )}
         </div>
       </div>
 
       {isFullscreen && <div className="h-2" />}
+
     </div>
   );
 
@@ -377,6 +404,18 @@ export function ModuleRadar({
       {radarExperience(false)}
 
       {childFullscreen && radarExperience(true)}
+
+      {/* Una sola instancia de la llamada, compartida por la vista normal y el Modo Niño */}
+      <SantaCall
+        open={callOpen}
+        lang={lang}
+        profile={profile}
+        entityKey={entityKey}
+        onClose={() => {
+          voiceNarrator.stop();
+          setCallOpen(false);
+        }}
+      />
     </div>
   );
 }

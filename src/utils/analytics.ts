@@ -2,6 +2,7 @@ export type AnalyticsEventName =
   | 'page_view'
   | 'demo_start'
   | 'voice_play'
+  | 'call_play'
   | 'paywall_open'
   | 'checkout_click'
   | 'license_activated';
