@@ -3,3 +3,5 @@ Allow: /
 Disallow: /v/
 Disallow: /activar
 Disallow: /api/
+
+Sitemap: https://dos-mananas.pages.dev/sitemap.xml

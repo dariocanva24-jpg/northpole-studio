@@ -1,1 +1,8 @@
-/*  /index.html  200
+# Rutas de la app (SPA): se entrega index.html para que el router las cargue directo.
+# El resto de URLs desconocidas devuelve la página 404 personalizada (404.html).
+/activar /index.html 200
+/activar/ /index.html 200
+/gracias /index.html 200
+/gracias/ /index.html 200
+/estado /index.html 200
+/estado/ /index.html 200

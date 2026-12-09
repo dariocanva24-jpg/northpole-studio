@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Página no encontrada · Dos Mañanas</title>
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <style>
+      :root {
+        --night: #070b16;
+        --navy: #0d1526;
+        --gold: #d9b060;
+        --gold-soft: #f0d9a8;
+        --ivory: #f5efe2;
+        --muted: #a9b3c7;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background:
+          radial-gradient(1100px 560px at 50% -10%, #16223d 0%, var(--night) 55%),
+          var(--night);
+        color: var(--ivory);
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        text-align: center;
+      }
+      .card {
+        max-width: 540px;
+        width: 100%;
+        padding: 42px 28px 32px;
+        border-radius: 24px;
+        background: linear-gradient(180deg, rgba(217, 176, 96, 0.1), rgba(13, 21, 38, 0.88));
+        border: 1px solid rgba(217, 176, 96, 0.35);
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+      }
+      .star {
+        width: 54px;
+        height: 54px;
+        margin: 0 auto 18px;
+        display: block;
+      }
+      h1 {
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 64px;
+        line-height: 1;
+        margin: 0;
+        color: var(--gold-soft);
+        letter-spacing: 2px;
+      }
+      h2 {
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 24px;
+        margin: 14px 0 10px;
+        color: var(--gold);
+        font-weight: 600;
+      }
+      p {
+        color: var(--muted);
+        line-height: 1.6;
+        margin: 0 0 26px;
+        font-size: 15px;
+      }
+      .actions {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .actions a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 13px 22px;
+        border-radius: 999px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .primary {
+        background: linear-gradient(180deg, #f0d9a8, #d9b060);
+        color: #1a1408;
+        box-shadow: 0 10px 30px rgba(217, 176, 96, 0.35);
+      }
+      .secondary {
+        border: 1px solid rgba(217, 176, 96, 0.5);
+        color: var(--gold-soft);
+      }
+      .small {
+        margin-top: 18px;
+        font-size: 12px;
+        color: #7f8aa3;
+      }
+      .small a {
+        color: #a9b3c7;
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <svg class="star" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path
+          d="M32 4l6.2 17.6L56 27l-17.8 5.4L32 50l-6.2-17.6L8 27l17.8-5.4L32 4z"
+          fill="#d9b060"
+        />
+      </svg>
+      <h1>404</h1>
+      <h2>Página no encontrada</h2>
+      <p>Este enlace no lleva a ninguna parte. Puede que haya cambiado o que la página ya no exista.</p>
+      <div class="actions">
+        <a class="primary" href="/">Volver a Dos Mañanas</a>
+        <a class="secondary" href="/activar">Activar mi pase</a>
+      </div>
+      <p class="small">
+        Page not found · <a href="/">Go to Dos Mañanas</a>
+      </p>
+    </main>
+  </body>
+</html>
