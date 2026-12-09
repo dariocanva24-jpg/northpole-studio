@@ -20,11 +20,14 @@ interface SpeakOptions {
   onError?: () => void;
 }
 
+// La voz de Papá Noel / Reyes debe sonar siempre a un abuelo: se prefieren las voces
+// con nombre de hombre y se penaliza con fuerza cualquier voz con nombre de mujer.
 const MALE_ES_HINTS = [
   'alvaro',
   'álvaro',
   'pablo',
   'jorge',
+  'juan',
   'diego',
   'enrique',
   'mateo',
@@ -33,6 +36,64 @@ const MALE_ES_HINTS = [
   'sergio',
   'carlos',
   'manuel',
+  'alejandro',
+  'andres',
+  'andrés',
+  'fernando',
+  'gabriel',
+  'hugo',
+  'ivan',
+  'iván',
+  'javier',
+  'jose',
+  'josé',
+  'luis',
+  'miguel',
+  'pedro',
+  'ricardo',
+  'victor',
+  'víctor',
+  'joaquin',
+  'joaquín',
+  'oscar',
+  'óscar',
+  'ramon',
+  'ramón',
+  'santiago',
+  'tomas',
+  'tomás',
+  'xavier',
+  'francisco',
+  'alberto',
+  'gonzalo',
+  'hector',
+  'héctor',
+  'julio',
+  'marcos',
+  'mario',
+  'nestor',
+  'néstor',
+  'roberto',
+  'vicente',
+  'cristian',
+  'daniel',
+  'emilio',
+  'federico',
+  'gustavo',
+  'ignacio',
+  'leonardo',
+  'nicolas',
+  'nicolás',
+  'sebastian',
+  'sebastián',
+  'adolfo',
+  'augusto',
+  'cesar',
+  'césar',
+  'claudio',
+  'gaspar',
+  'melchor',
+  'baltasar',
   'male',
   'hombre',
 ];
@@ -50,9 +111,105 @@ const MALE_EN_HINTS = [
   'christopher',
   'thomas',
   'malcolm',
+  'william',
+  'james',
+  'henry',
+  'charles',
+  'edward',
+  'richard',
+  'benjamin',
+  'samuel',
+  'joseph',
+  'david',
+  'peter',
+  'simon',
   'male',
   'uk english male',
   'us english male',
+];
+
+const FEMALE_ES_HINTS = [
+  'monica',
+  'mónica',
+  'paulina',
+  'elsa',
+  'sabina',
+  'elvira',
+  'estados unidos',
+  'cristina',
+  'julia',
+  'marta',
+  'nuria',
+  'olga',
+  'lucia',
+  'lucía',
+  'maria',
+  'maría',
+  'laura',
+  'elena',
+  'carmen',
+  'isabel',
+  'sofia',
+  'sofía',
+  'carolina',
+  'claudia',
+  'valentina',
+  'camila',
+  'ximena',
+  'andrea',
+  'fernanda',
+  'gabriela',
+  'patricia',
+  'veronica',
+  'verónica',
+  'beatriz',
+  'teresa',
+  'gloria',
+  'sonia',
+  'silvia',
+  'raquel',
+  'noelia',
+  'pilar',
+  'rocio',
+  'rocío',
+  'amparo',
+  'dulce',
+  'marisol',
+  'rosa',
+  'ana',
+  'female',
+  'mujer',
+];
+
+const FEMALE_EN_HINTS = [
+  'zira',
+  'susan',
+  'hazel',
+  'jenny',
+  'kelly',
+  'kimberly',
+  'lisa',
+  'michelle',
+  'natasha',
+  'nicole',
+  'samantha',
+  'sandra',
+  'tina',
+  'victoria',
+  'zoe',
+  'ava',
+  'allison',
+  'kate',
+  'catherine',
+  'serena',
+  'karen',
+  'moira',
+  'tessa',
+  'fiona',
+  'veena',
+  'female',
+  'woman',
+  'girl',
 ];
 
 const ROBOTIC_HINTS = ['espeak', 'festival', 'flite', 'pico', 'mbrola'];
@@ -167,57 +324,57 @@ class VoiceNarratorEngine {
         resolve(this.cachedVoices);
       };
       synth.addEventListener('voiceschanged', done);
-      window.setTimeout(done, 400);
+      window.setTimeout(done, 1800);
     });
   }
 
   private pickBestVoice(voices: SpeechSynthesisVoice[], lang: Lang): SpeechSynthesisVoice | null {
     if (!voices.length) return null;
 
-    if (lang === 'es') {
-      const esEs = voices.filter((v) => v.lang.toLowerCase().startsWith('es-es'));
-      const anyEs = voices.filter((v) => v.lang.toLowerCase().startsWith('es'));
-      const pool = esEs.length > 0 ? esEs : anyEs;
-      if (!pool.length) return null;
+    const nameOf = (v: SpeechSynthesisVoice) => v.name.toLowerCase();
+    const langOf = (v: SpeechSynthesisVoice) => v.lang.toLowerCase().replace('_', '-');
+    const maleHints = lang === 'es' ? MALE_ES_HINTS : MALE_EN_HINTS;
+    const femaleHints = lang === 'es' ? FEMALE_ES_HINTS : FEMALE_EN_HINTS;
+    const isMale = (v: SpeechSynthesisVoice) => maleHints.some((h) => nameOf(v).includes(h));
+    const isFemale = (v: SpeechSynthesisVoice) => femaleHints.some((h) => nameOf(v).includes(h));
 
-      const scoreVoice = (v: SpeechSynthesisVoice): number => {
-        const name = v.name.toLowerCase();
-        let score = v.lang.toLowerCase() === 'es-es' ? 25 : 8;
-        if (ROBOTIC_HINTS.some((r) => name.includes(r))) score -= 120;
-        if (name.includes('neural') || name.includes('natural') || name.includes('online'))
-          score += 35;
-        if (name.includes('enhanced') || name.includes('premium') || name.includes('google'))
-          score += 20;
-        if (name.includes('microsoft')) score += 12;
-        if (MALE_ES_HINTS.some((hint) => name.includes(hint))) score += 30;
-        return score;
-      };
+    const isPrimaryLang = (v: SpeechSynthesisVoice) =>
+      lang === 'es'
+        ? langOf(v).startsWith('es-es')
+        : langOf(v).startsWith('en-gb') || langOf(v).startsWith('en-us');
+    const isFamilyLang = (v: SpeechSynthesisVoice) =>
+      lang === 'es' ? langOf(v).startsWith('es') : langOf(v).startsWith('en');
 
-      return [...pool].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0] ?? null;
-    }
-
-    const enPreferred = voices.filter((v) => {
-      const l = v.lang.toLowerCase();
-      return l.startsWith('en-gb') || l.startsWith('en-us');
-    });
-    const anyEn = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
-    const pool = enPreferred.length > 0 ? enPreferred : anyEn;
-    if (!pool.length) return null;
-
-    const scoreEn = (v: SpeechSynthesisVoice): number => {
-      const name = v.name.toLowerCase();
-      let score = v.lang.toLowerCase().startsWith('en-gb') ? 20 : 12;
+    const scoreVoice = (v: SpeechSynthesisVoice): number => {
+      const name = nameOf(v);
+      let score = isPrimaryLang(v) ? 25 : 8;
       if (ROBOTIC_HINTS.some((r) => name.includes(r))) score -= 120;
       if (name.includes('neural') || name.includes('natural') || name.includes('online'))
         score += 35;
       if (name.includes('enhanced') || name.includes('premium') || name.includes('google'))
         score += 20;
       if (name.includes('microsoft')) score += 12;
-      if (MALE_EN_HINTS.some((hint) => name.includes(hint))) score += 30;
+      if (isMale(v)) score += 40;
+      // La voz debe ser siempre de hombre: penalización muy fuerte para voces femeninas.
+      if (isFemale(v)) score -= 300;
       return score;
     };
 
-    return [...pool].sort((a, b) => scoreEn(b) - scoreEn(a))[0] ?? null;
+    // Prioridad: 1) hombre con acento principal, 2) hombre del mismo idioma,
+    // 3) acento principal, 4) mismo idioma. Así se evita la voz de mujer por defecto
+    // de iOS/Android cuando existe cualquier voz masculina disponible.
+    const pools = [
+      voices.filter((v) => isPrimaryLang(v) && isMale(v)),
+      voices.filter((v) => isFamilyLang(v) && isMale(v)),
+      voices.filter((v) => isPrimaryLang(v)),
+      voices.filter((v) => isFamilyLang(v)),
+    ];
+    for (const pool of pools) {
+      if (pool.length > 0) {
+        return [...pool].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0] ?? null;
+      }
+    }
+    return null;
   }
 
   private splitIntoStoryClauses(text: string): string[] {

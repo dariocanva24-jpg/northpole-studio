@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Phone, PhoneCall, PhoneOff, X } from 'lucide-react';
-import reyesSpriteUrl from '../assets/reyes-sprite.png';
-import santaSpriteUrl from '../assets/santa-sprite.png';
+import reyesCallUrl from '../assets/reyes-call.jpg';
+import santaCallUrl from '../assets/santa-call.jpg';
 import type { ChildProfile, EntityId, Lang } from '../types/studio';
 import { TRANSLATIONS } from '../i18n/translations';
 import { playMagicCue } from '../utils/audio';
@@ -106,7 +106,7 @@ export function SantaCall({ open, lang, profile, entityKey, onClose }: SantaCall
   if (!open) return null;
 
   const isReyes = entityKey === 'reyes' && lang === 'es';
-  const avatar = isReyes ? reyesSpriteUrl : santaSpriteUrl;
+  const avatar = isReyes ? reyesCallUrl : santaCallUrl;
   const callerName = isReyes ? entityInfo.name : TRANSLATIONS[lang].entities.santa.name;
   const callerPlace = isReyes ? entityInfo.origin : TRANSLATIONS[lang].entities.santa.origin;
   const childName = (profile.name || (lang === 'es' ? 'Lucía' : 'Emma')).trim().split(/\s+/)[0];
@@ -129,7 +129,7 @@ export function SantaCall({ open, lang, profile, entityKey, onClose }: SantaCall
             <div className="relative">
               <span className="absolute inset-0 -m-4 animate-ping rounded-[2rem] bg-gold-royal/25" />
               <div className="relative flex h-44 w-40 items-end justify-center overflow-hidden rounded-[2rem] border border-gold-royal/60 bg-gradient-to-b from-crimson-dark via-night-navy to-night-void shadow-[0_0_60px_rgba(217,176,96,0.35)] sm:h-56 sm:w-52">
-                <img src={avatar} alt={callerName} className="h-full w-full object-contain object-bottom p-2" />
+                <img src={avatar} alt={callerName} className="h-full w-full object-cover object-center" />
               </div>
             </div>
             <div>
@@ -176,7 +176,7 @@ export function SantaCall({ open, lang, profile, entityKey, onClose }: SantaCall
                 className={`absolute inset-0 -m-4 rounded-[2rem] bg-gold-royal/30 ${speaking ? 'animate-pulse' : 'opacity-40'}`}
               />
               <div className="relative flex h-44 w-40 items-end justify-center overflow-hidden rounded-[2rem] border border-gold-royal/60 bg-gradient-to-b from-crimson-dark via-night-navy to-night-void shadow-[0_0_60px_rgba(217,176,96,0.35)] sm:h-56 sm:w-52">
-                <img src={avatar} alt={callerName} className="h-full w-full object-contain object-bottom p-2" />
+                <img src={avatar} alt={callerName} className="h-full w-full object-cover object-center" />
               </div>
             </div>
             <div>
