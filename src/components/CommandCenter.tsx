@@ -32,7 +32,6 @@ import {
   type CustomVoiceMode,
 } from '../utils/customAudioStore';
 import { voiceNarrator } from '../utils/voiceNarrator';
-import { VoiceRecorder } from './VoiceRecorder';
 import { BottomGoldNav, TopEditorialNav, type NavSectionId } from './BottomGoldNav';
 import { CityAutocompleteInput } from './CityAutocompleteInput';
 import { FooterLegal } from './FooterLegal';
@@ -845,7 +844,7 @@ export function CommandCenter({
                               : t.customAudio.voiceDefaultTag}
                           </p>
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex items-center gap-1.5">
                           <input
                             ref={voiceInputRef}
                             type="file"
@@ -853,16 +852,6 @@ export function CommandCenter({
                             onChange={(e) => void handleAudioUpload('voice', e)}
                             className="sr-only"
                             aria-label={t.customAudio.voiceLabel}
-                          />
-                          {/* Grabar la voz del padre con el micrófono (alternativa a subir un audio) */}
-                          <VoiceRecorder
-                            lang={lang}
-                            onError={(message) => setAudioUploadError(message || null)}
-                            onSaved={async (file) => {
-                              const meta = await saveCustomAudio('voice', file);
-                              setVoiceMeta(meta);
-                              voiceNarrator.stop();
-                            }}
                           />
                           <button
                             type="button"
@@ -953,7 +942,6 @@ export function CommandCenter({
                   )}
                   lang={lang}
                   accessMode={accessMode}
-                  onRequestUnlock={onRequestUnlock}
                   onOpenVerifyUrl={onOpenVerifyUrl}
                 />
               )}
@@ -964,7 +952,6 @@ export function CommandCenter({
                     0,
                     profiles.findIndex((item) => item.id === profile.id),
                   )}
-                  isDemo={isDemo}
                   lang={lang}
                   soundEnabled={soundEnabled}
                   onToggleSound={onToggleSound}
@@ -974,7 +961,6 @@ export function CommandCenter({
                 <ModuleNightProof
                   lang={lang}
                   accessMode={accessMode}
-                  onRequestUnlock={onRequestUnlock}
                   defaultEntity={profile.entity}
                 />
               )}

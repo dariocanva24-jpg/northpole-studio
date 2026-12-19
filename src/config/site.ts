@@ -20,13 +20,6 @@ function cleanEnv(value: string | undefined): string {
   return trimmed;
 }
 
-
-/** Añade ?wanted=true para abrir directamente el checkout de Gumroad (sin página de producto). */
-function withWanted(url: string): string {
-  if (!url || /[?&]wanted=true/.test(url)) return url;
-  return `${url}${url.includes('?') ? '&' : '?'}wanted=true`;
-}
-
 export const SITE_CONFIG = {
   brandName: 'Dos Mañanas',
   brandDescriptorEn: 'Dos Mañanas — Two Mornings',
@@ -42,18 +35,18 @@ export const SITE_CONFIG = {
       id: 'uno',
       priceEs: '7,90 €',
       priceEn: '≈$8.90',
-      checkoutUrl: withWanted(cleanEnv(env.VITE_GUMROAD_URL_UNO)),
+      checkoutUrl: cleanEnv(env.VITE_GUMROAD_URL_UNO),
       maxChildren: 1,
       maxHomes: 1,
       includesVault: false,
     },
     familiar: {
       id: 'familiar',
-      priceEs: '11,90 €',
-      priceEn: '≈$13.90',
+      priceEs: '14,90 €',
+      priceEn: '≈$16.90',
       earlyBirdEs: '11,90 €',
       earlyBirdEn: '≈$13.90',
-      checkoutUrl: withWanted(cleanEnv(env.VITE_GUMROAD_URL_FAMILIAR)),
+      checkoutUrl: cleanEnv(env.VITE_GUMROAD_URL_FAMILIAR),
       maxChildren: 4,
       maxHomes: 1,
       includesVault: true,
@@ -62,7 +55,7 @@ export const SITE_CONFIG = {
       id: 'casa',
       priceEs: '19,90 €',
       priceEn: '≈$22.90',
-      checkoutUrl: withWanted(cleanEnv(env.VITE_GUMROAD_URL_CASA)),
+      checkoutUrl: cleanEnv(env.VITE_GUMROAD_URL_CASA),
       maxChildren: 8,
       maxHomes: 2,
       includesVault: true,
@@ -85,20 +78,4 @@ export function getTierPriceLabel(tier: AccessTier, lang: Lang): string {
     return lang === 'es' ? cfg.earlyBirdEs : cfg.earlyBirdEn;
   }
   return lang === 'es' ? cfg.priceEs : cfg.priceEn;
-}
-
-/** Nombre corto del pase usado en los botones de compra (portada y ventana de activación). */
-export function getTierShortTitle(tier: AccessTier, lang: Lang): string {
-  if (lang === 'es') {
-    return tier === 'uno' ? 'Pase Único' : tier === 'familiar' ? 'Pase Familiar' : 'Pase Casa Grande';
-  }
-  return tier === 'uno' ? 'Single Pass' : tier === 'familiar' ? 'Family Pass' : 'Big House Pass';
-}
-
-/** Texto del botón de compra, idéntico en la portada y en la ventana "Activar". */
-export function getBuyCtaLabel(tier: AccessTier, lang: Lang): string {
-  const price = getTierPriceLabel(tier, lang);
-  return lang === 'es'
-    ? `✨ Obtener ${getTierShortTitle(tier, lang)} ahora (${price})`
-    : `✨ Get the ${getTierShortTitle(tier, lang)} now (${price})`;
 }

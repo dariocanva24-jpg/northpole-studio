@@ -3,7 +3,6 @@ import {
   Camera,
   Download,
   FlipHorizontal2,
-  Lock,
   Image as ImageIcon,
   Move,
   Sliders,
@@ -11,7 +10,6 @@ import {
 } from 'lucide-react';
 import reyesSpriteUrl from '../assets/reyes-sprite.png';
 import sampleLivingRoomUrl from '../assets/sample-living-room.jpg';
-import { formatCampaignNightStamp } from '../utils/campaignDates';
 import santaSpriteUrl from '../assets/santa-sprite.png';
 import type { AccessMode, Lang } from '../types/studio';
 import { TRANSLATIONS } from '../i18n/translations';
@@ -21,14 +19,12 @@ export type VisitorSpriteKind = 'santa' | 'reyes';
 interface ModuleNightProofProps {
   lang: Lang;
   accessMode: AccessMode;
-  onRequestUnlock: () => void;
   defaultEntity: VisitorSpriteKind;
 }
 
 export function ModuleNightProof({
   lang,
   accessMode,
-  onRequestUnlock,
   defaultEntity,
 }: ModuleNightProofProps) {
   const t = TRANSLATIONS[lang].proof;
@@ -142,8 +138,8 @@ export function ModuleNightProof({
       ctx.textBaseline = 'middle';
       ctx.fillText('REC · CAM 01', pad + 34, pad + 17);
 
-      // Fecha de la campaña en curso (Navidad/Reyes más próximos), no una fecha fija.
-      const stamp = formatCampaignNightStamp(visitor, lang);
+      const stamp =
+        visitor === 'reyes' && lang === 'es' ? '06 ENE 2026 · 02:41:19' : '25 DEC 2026 · 02:18:44';
       ctx.fillStyle = 'rgba(10, 14, 24, 0.58)';
       ctx.beginPath();
       ctx.roundRect(w - pad - 242, h - pad - 34, 242, 34, 8);
@@ -242,16 +238,11 @@ export function ModuleNightProof({
   };
 
   const handleDownload = () => {
-    // En modo ejemplo NO se guarda: se pide activar el acceso (el fotomontaje sin marca
-    // de agua es parte del pase). La vista previa con marca de agua queda en pantalla.
-    if (isDemo) {
-      onRequestUnlock();
-      return;
-    }
+    // En demo se permite descargar: el canvas ya lleva la marca de agua quemada.
     const canvas = canvasRef.current;
     if (!canvas) return;
     const link = document.createElement('a');
-    link.download = lang === 'en' ? `photomontage-${visitor}.png` : `fotomontaje-${visitor}.png`;
+    link.download = `prueba-magica-2026-${visitor}.png`;
     link.href = canvas.toDataURL('image/png', 1.0);
     link.click();
   };
@@ -446,8 +437,8 @@ export function ModuleNightProof({
           onClick={handleDownload}
           className="btn-royal flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm"
         >
-          {isDemo ? <Lock className="h-4 w-4" strokeWidth={2.2} /> : <Download className="h-4 w-4" strokeWidth={2.2} />}
-          <span>{isDemo ? t.downloadProofLocked : t.downloadProof}</span>
+          <Download className="h-4 w-4" strokeWidth={2.2} />
+          <span>{t.downloadProof}</span>
         </button>
 
         {isDemo && <p className="text-center text-xs text-ivory-dim">{t.lockedDesc}</p>}

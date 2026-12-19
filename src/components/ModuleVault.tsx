@@ -31,13 +31,11 @@ export function ModuleVault({
   const t = TRANSLATIONS[lang].vault;
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const isDemo = accessMode !== 'unlocked';
-  // El Pase Único no incluye los imprimibles. En modo ejemplo tampoco se descarga:
-  // se pide activar el acceso (los PDF con marca de agua solo se ven en pantalla).
+  // El Pase Único no incluye los imprimibles; la demo sí los descarga, con marca de agua.
   const isLocked = accessMode === 'unlocked' && accessTier === 'uno';
-  const gate = isLocked || isDemo;
 
   const runDownload = async (id: string, fn: () => Promise<void>) => {
-    if (gate) {
+    if (isLocked) {
       trackEvent('paywall_open', { source: `vault_${id}` });
       onRequestUnlock();
       return;
@@ -124,12 +122,12 @@ export function ModuleVault({
             disabled={downloadingId === 'fullpack'}
             className="btn-lacre mt-4 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm disabled:opacity-50"
           >
-            {gate ? (
+            {isLocked ? (
               <Lock className="h-4 w-4" strokeWidth={2.2} />
             ) : (
               <FileDown className="h-4 w-4" strokeWidth={2.2} />
             )}
-            <span>{isDemo ? t.fullPackBtnLocked : t.fullPackBtn}</span>
+            <span>{t.fullPackBtn}</span>
           </button>
         </div>
 
@@ -171,12 +169,12 @@ export function ModuleVault({
                   disabled={isBusy}
                   className="mt-3.5 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-gold-champagne/65 bg-crimson-dark/80 px-4 text-sm font-semibold text-gold-champagne transition-colors hover:border-gold-champagne hover:bg-crimson-dark disabled:opacity-50"
                 >
-                  {gate ? (
+                  {isLocked ? (
                     <Lock className="h-3.5 w-3.5" strokeWidth={2} />
                   ) : (
                     <FileDown className="h-3.5 w-3.5" strokeWidth={2} />
                   )}
-                  <span>{isDemo ? t.downloadBtnLocked : t.downloadBtn}</span>
+                  <span>{t.downloadBtn}</span>
                 </button>
               </article>
             );

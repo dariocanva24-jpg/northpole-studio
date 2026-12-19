@@ -2,7 +2,6 @@ import type { ChildProfile, EntityId, Lang } from '../types/studio';
 import reyesSpriteUrl from '../assets/reyes-sprite.png';
 import sampleLivingRoomUrl from '../assets/sample-living-room.jpg';
 import santaSpriteUrl from '../assets/santa-sprite.png';
-import { formatCampaignNightStamp } from './campaignDates';
 import {
   drawPdfCropMarks,
   drawVectorQrOnPdfPage,
@@ -999,9 +998,8 @@ export async function renderLuxuryNightProofAlbumCanvas(
     ctx.fillRect(photoX + photoW - 240, photoY + photoH - 48, 222, 32);
     ctx.fillStyle = '#E5E7EB';
     ctx.font = '600 14px monospace';
-    // Fecha de la campaña en curso (Navidad/Reyes más próximos), no una fecha fija.
     ctx.fillText(
-      formatCampaignNightStamp(entity, lang),
+      entity === 'reyes' ? '06 ENE 2026 · 02:41:19' : '25 DIC 2026 · 02:41:19',
       photoX + photoW - 228,
       photoY + photoH - 32,
     );

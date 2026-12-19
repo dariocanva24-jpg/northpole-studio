@@ -20,14 +20,11 @@ interface SpeakOptions {
   onError?: () => void;
 }
 
-// La voz de Papá Noel / Reyes debe sonar siempre a un abuelo: se prefieren las voces
-// con nombre de hombre y se penaliza con fuerza cualquier voz con nombre de mujer.
 const MALE_ES_HINTS = [
   'alvaro',
   'álvaro',
   'pablo',
   'jorge',
-  'juan',
   'diego',
   'enrique',
   'mateo',
@@ -36,64 +33,6 @@ const MALE_ES_HINTS = [
   'sergio',
   'carlos',
   'manuel',
-  'alejandro',
-  'andres',
-  'andrés',
-  'fernando',
-  'gabriel',
-  'hugo',
-  'ivan',
-  'iván',
-  'javier',
-  'jose',
-  'josé',
-  'luis',
-  'miguel',
-  'pedro',
-  'ricardo',
-  'victor',
-  'víctor',
-  'joaquin',
-  'joaquín',
-  'oscar',
-  'óscar',
-  'ramon',
-  'ramón',
-  'santiago',
-  'tomas',
-  'tomás',
-  'xavier',
-  'francisco',
-  'alberto',
-  'gonzalo',
-  'hector',
-  'héctor',
-  'julio',
-  'marcos',
-  'mario',
-  'nestor',
-  'néstor',
-  'roberto',
-  'vicente',
-  'cristian',
-  'daniel',
-  'emilio',
-  'federico',
-  'gustavo',
-  'ignacio',
-  'leonardo',
-  'nicolas',
-  'nicolás',
-  'sebastian',
-  'sebastián',
-  'adolfo',
-  'augusto',
-  'cesar',
-  'césar',
-  'claudio',
-  'gaspar',
-  'melchor',
-  'baltasar',
   'male',
   'hombre',
 ];
@@ -111,113 +50,12 @@ const MALE_EN_HINTS = [
   'christopher',
   'thomas',
   'malcolm',
-  'william',
-  'james',
-  'henry',
-  'charles',
-  'edward',
-  'richard',
-  'benjamin',
-  'samuel',
-  'joseph',
-  'david',
-  'peter',
-  'simon',
   'male',
   'uk english male',
   'us english male',
 ];
 
-const FEMALE_ES_HINTS = [
-  'monica',
-  'mónica',
-  'paulina',
-  'elsa',
-  'sabina',
-  'elvira',
-  'estados unidos',
-  'cristina',
-  'julia',
-  'marta',
-  'nuria',
-  'olga',
-  'lucia',
-  'lucía',
-  'maria',
-  'maría',
-  'laura',
-  'elena',
-  'carmen',
-  'isabel',
-  'sofia',
-  'sofía',
-  'carolina',
-  'claudia',
-  'valentina',
-  'camila',
-  'ximena',
-  'andrea',
-  'fernanda',
-  'gabriela',
-  'patricia',
-  'veronica',
-  'verónica',
-  'beatriz',
-  'teresa',
-  'gloria',
-  'sonia',
-  'silvia',
-  'raquel',
-  'noelia',
-  'pilar',
-  'rocio',
-  'rocío',
-  'amparo',
-  'dulce',
-  'marisol',
-  'rosa',
-  'ana',
-  'female',
-  'mujer',
-];
-
-const FEMALE_EN_HINTS = [
-  'zira',
-  'susan',
-  'hazel',
-  'jenny',
-  'kelly',
-  'kimberly',
-  'lisa',
-  'michelle',
-  'natasha',
-  'nicole',
-  'samantha',
-  'sandra',
-  'tina',
-  'victoria',
-  'zoe',
-  'ava',
-  'allison',
-  'kate',
-  'catherine',
-  'serena',
-  'karen',
-  'moira',
-  'tessa',
-  'fiona',
-  'veena',
-  'female',
-  'woman',
-  'girl',
-];
-
 const ROBOTIC_HINTS = ['espeak', 'festival', 'flite', 'pico', 'mbrola'];
-
-type CloudTtsState = 'unknown' | 'ok' | 'unavailable';
-// Si /api/tts responde 503 (sin clave de Google configurada) o 429, no se vuelve a
-// pedir durante la sesión: la voz del navegador arranca sin esperar a la red.
-let cloudTtsState: CloudTtsState = 'unknown';
 
 class VoiceNarratorEngine {
   private introAudio: HTMLAudioElement | null = null;
@@ -225,44 +63,6 @@ class VoiceNarratorEngine {
   private activeToken = 0;
   private pauseTimer: number | null = null;
   private endCallback: (() => void) | null = null;
-  private cachedVoices: SpeechSynthesisVoice[] = [];
-  private primed = false;
-  // iOS descarta utterances sin referencia viva: se guarda la actual para que no se la
-  // lleve el recolector de basura a mitad de frase.
-  private currentUtterance: SpeechSynthesisUtterance | null = null;
-
-  constructor() {
-    this.prime();
-  }
-
-  /** Precarga las voces del navegador al arrancar (iOS las deja vacías hasta voiceschanged). */
-  public prime(): void {
-    if (this.primed || !this.isSupported()) return;
-    this.primed = true;
-    const synth = window.speechSynthesis;
-    this.cachedVoices = synth.getVoices();
-    synth.addEventListener('voiceschanged', () => {
-      this.cachedVoices = synth.getVoices();
-    });
-  }
-
-  /**
-   * iPhone/iPad solo permiten usar la voz del navegador si la PRIMERA llamada a speak()
-   * ocurre dentro del gesto del usuario (toque en el botón). El resto del narrador es
-   * asíncrono (espera audios y red), así que aquí se "desbloquea" de forma sincrónica.
-   */
-  public unlock(): void {
-    if (!this.isSupported()) return;
-    try {
-      const synth = window.speechSynthesis;
-      const warmUp = new SpeechSynthesisUtterance(' ');
-      warmUp.volume = 0;
-      warmUp.rate = 2;
-      synth.speak(warmUp);
-    } catch {
-      // ignore
-    }
-  }
 
   public isSupported(): boolean {
     return typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -306,13 +106,9 @@ class VoiceNarratorEngine {
 
   private async loadVoices(): Promise<SpeechSynthesisVoice[]> {
     if (!this.isSupported()) return [];
-    if (this.cachedVoices.length > 0) return this.cachedVoices;
     const synth = window.speechSynthesis;
     const initial = synth.getVoices();
-    if (initial.length > 0) {
-      this.cachedVoices = initial;
-      return initial;
-    }
+    if (initial.length > 0) return initial;
 
     return new Promise((resolve) => {
       let resolved = false;
@@ -320,61 +116,60 @@ class VoiceNarratorEngine {
         if (resolved) return;
         resolved = true;
         synth.removeEventListener('voiceschanged', done);
-        this.cachedVoices = synth.getVoices();
-        resolve(this.cachedVoices);
+        resolve(synth.getVoices());
       };
       synth.addEventListener('voiceschanged', done);
-      window.setTimeout(done, 1800);
+      window.setTimeout(done, 400);
     });
   }
 
   private pickBestVoice(voices: SpeechSynthesisVoice[], lang: Lang): SpeechSynthesisVoice | null {
     if (!voices.length) return null;
 
-    const nameOf = (v: SpeechSynthesisVoice) => v.name.toLowerCase();
-    const langOf = (v: SpeechSynthesisVoice) => v.lang.toLowerCase().replace('_', '-');
-    const maleHints = lang === 'es' ? MALE_ES_HINTS : MALE_EN_HINTS;
-    const femaleHints = lang === 'es' ? FEMALE_ES_HINTS : FEMALE_EN_HINTS;
-    const isMale = (v: SpeechSynthesisVoice) => maleHints.some((h) => nameOf(v).includes(h));
-    const isFemale = (v: SpeechSynthesisVoice) => femaleHints.some((h) => nameOf(v).includes(h));
+    if (lang === 'es') {
+      const esEs = voices.filter((v) => v.lang.toLowerCase().startsWith('es-es'));
+      const anyEs = voices.filter((v) => v.lang.toLowerCase().startsWith('es'));
+      const pool = esEs.length > 0 ? esEs : anyEs;
+      if (!pool.length) return null;
 
-    const isPrimaryLang = (v: SpeechSynthesisVoice) =>
-      lang === 'es'
-        ? langOf(v).startsWith('es-es')
-        : langOf(v).startsWith('en-gb') || langOf(v).startsWith('en-us');
-    const isFamilyLang = (v: SpeechSynthesisVoice) =>
-      lang === 'es' ? langOf(v).startsWith('es') : langOf(v).startsWith('en');
+      const scoreVoice = (v: SpeechSynthesisVoice): number => {
+        const name = v.name.toLowerCase();
+        let score = v.lang.toLowerCase() === 'es-es' ? 25 : 8;
+        if (ROBOTIC_HINTS.some((r) => name.includes(r))) score -= 120;
+        if (name.includes('neural') || name.includes('natural') || name.includes('online'))
+          score += 35;
+        if (name.includes('enhanced') || name.includes('premium') || name.includes('google'))
+          score += 20;
+        if (name.includes('microsoft')) score += 12;
+        if (MALE_ES_HINTS.some((hint) => name.includes(hint))) score += 30;
+        return score;
+      };
 
-    const scoreVoice = (v: SpeechSynthesisVoice): number => {
-      const name = nameOf(v);
-      let score = isPrimaryLang(v) ? 25 : 8;
+      return [...pool].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0] ?? null;
+    }
+
+    const enPreferred = voices.filter((v) => {
+      const l = v.lang.toLowerCase();
+      return l.startsWith('en-gb') || l.startsWith('en-us');
+    });
+    const anyEn = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
+    const pool = enPreferred.length > 0 ? enPreferred : anyEn;
+    if (!pool.length) return null;
+
+    const scoreEn = (v: SpeechSynthesisVoice): number => {
+      const name = v.name.toLowerCase();
+      let score = v.lang.toLowerCase().startsWith('en-gb') ? 20 : 12;
       if (ROBOTIC_HINTS.some((r) => name.includes(r))) score -= 120;
       if (name.includes('neural') || name.includes('natural') || name.includes('online'))
         score += 35;
       if (name.includes('enhanced') || name.includes('premium') || name.includes('google'))
         score += 20;
       if (name.includes('microsoft')) score += 12;
-      if (isMale(v)) score += 40;
-      // La voz debe ser siempre de hombre: penalización muy fuerte para voces femeninas.
-      if (isFemale(v)) score -= 300;
+      if (MALE_EN_HINTS.some((hint) => name.includes(hint))) score += 30;
       return score;
     };
 
-    // Prioridad: 1) hombre con acento principal, 2) hombre del mismo idioma,
-    // 3) acento principal, 4) mismo idioma. Así se evita la voz de mujer por defecto
-    // de iOS/Android cuando existe cualquier voz masculina disponible.
-    const pools = [
-      voices.filter((v) => isPrimaryLang(v) && isMale(v)),
-      voices.filter((v) => isFamilyLang(v) && isMale(v)),
-      voices.filter((v) => isPrimaryLang(v)),
-      voices.filter((v) => isFamilyLang(v)),
-    ];
-    for (const pool of pools) {
-      if (pool.length > 0) {
-        return [...pool].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0] ?? null;
-      }
-    }
-    return null;
+    return [...pool].sort((a, b) => scoreEn(b) - scoreEn(a))[0] ?? null;
   }
 
   private splitIntoStoryClauses(text: string): string[] {
@@ -392,13 +187,7 @@ class VoiceNarratorEngine {
     onEnd,
     onError,
   }: SpeakOptions): Promise<void> {
-    // Sincrónico, dentro del gesto del usuario (botón "Escuchar mensaje de voz").
-    const requestToken = this.activeToken;
-    this.unlock();
     const customVoiceUrl = await getCustomAudioUrl('voice');
-    // Si se pulsó "Colgar"/"Detener" (o el componente se desmontó) mientras cargaba
-    // la voz grabada, no se arranca el audio: stop() ya incrementó el token.
-    if (requestToken !== this.activeToken) return;
     if (!this.isSupported() && !customVoiceUrl) {
       onError?.();
       return;
@@ -416,11 +205,6 @@ class VoiceNarratorEngine {
       if (this.activeToken !== token) return;
       this.speaking = false;
       this.introAudio = null;
-      if (this.currentUtterance) {
-        this.currentUtterance.onend = null;
-        this.currentUtterance.onerror = null;
-        this.currentUtterance = null;
-      }
       royalAudio.setDucking(false);
       this.endCallback = null;
       if (errored) onError?.();
@@ -491,7 +275,6 @@ class VoiceNarratorEngine {
         };
 
         utterance.onerror = () => finish(true);
-        this.currentUtterance = utterance;
         synth.speak(utterance);
       };
 
@@ -598,26 +381,16 @@ class VoiceNarratorEngine {
 const ttsCache = new Map<string, string>();
 
 async function fetchGoogleCloudTtsAudio(text: string, lang: Lang): Promise<string | null> {
-  if (cloudTtsState === 'unavailable') return null;
   const key = `${lang}:${text}`;
   const cached = ttsCache.get(key);
   if (cached) return cached;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 7000);
   try {
     const res = await fetch('/api/tts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, lang }),
-      signal: controller.signal,
     });
-    if (res.status === 503 || res.status === 429) {
-      // Sin clave de Google configurada (tts_not_configured) o límite alcanzado:
-      // no repetir la petición en cada reproducción.
-      cloudTtsState = 'unavailable';
-      return null;
-    }
     if (!res.ok) return null;
     const data = (await res.json().catch(() => null)) as {
       ok?: boolean;
@@ -627,64 +400,26 @@ async function fetchGoogleCloudTtsAudio(text: string, lang: Lang): Promise<strin
 
     const dataUrl = `data:audio/mp3;base64,${data.audioBase64}`;
     ttsCache.set(key, dataUrl);
-    cloudTtsState = 'ok';
     return dataUrl;
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
-}
-
-/** Guion corto de la "llamada" de Papá Noel / Reyes con el nombre, la ciudad y el logro del niño. */
-export function buildCallSpeech(profile: ChildProfile, lang: Lang): string {
-  const name = (profile.name || (lang === 'es' ? 'Lucía' : 'Emma')).trim().split(/\s+/)[0];
-  const city = (profile.city || (lang === 'es' ? 'Sevilla' : 'London')).trim();
-  const achievement = normalizeInlineText(
-    profile.achievement,
-    lang === 'es'
-      ? 'aprendió a montar en bici sin ruedines'
-      : 'learned to ride a bike without training wheels',
-  );
-  const advice = (profile.advice || '').trim();
-  const adviceLine = advice ? ` ${advice}` : '';
-  const entity: EntityId = lang === 'en' ? 'santa' : profile.entity;
-
-  if (lang === 'en') {
-    return `Hello? Hello? Is that ${name}? Ho, ho, ho! It's me, Santa Claus, calling from my workshop at the North Pole. My elves told me that this year you ${achievement}, and I am so proud of you.${adviceLine} Tonight my sleigh flies over ${city}, so leave a couple of cookies by the tree and go to bed early. Sleep tight, ${name}. See you very soon. Ho, ho, ho!`;
-  }
-  if (entity === 'reyes') {
-    return `¿Hola? ¿Eres ${name}? ¡Hola! Soy Melchor, y te llamo desde Oriente, con Gaspar y Baltasar aquí a mi lado. Hemos visto que este año ${achievement}, y estamos muy contentos contigo.${adviceLine} Esta noche seguimos la estrella hasta ${city}: deja tus zapatos bien limpios junto a la puerta y un poco de agua para los camellos. Ahora descansa, ${name}. Que duermas bien. ¡Nos vemos muy pronto!`;
-  }
-  return `¿Hola? ¿Eres ${name}? ¡Ho, ho, ho! Soy Papá Noel, y te llamo desde mi taller del Polo Norte, entre juguetes y renos. Mis elfos me han contado que este año ${achievement}, y estoy muy orgulloso de ti.${adviceLine} Esta noche mi trineo pasa por ${city}, así que deja unas galletas junto al árbol y acuéstate pronto. Descansa, ${name}. ¡Nos vemos muy pronto! ¡Ho, ho, ho!`;
 }
 
 export const voiceNarrator = new VoiceNarratorEngine();
 
-// Normaliza un texto escrito por el padre para insertarlo en mitad de una frase de la carta:
-// quita la puntuación final y baja la mayúscula inicial (salvo siglas), de modo que
-// "Aprendió a nadar." -> "...que este año aprendió a nadar".
-export function normalizeInlineText(value: string | undefined, fallback: string): string {
-  const cleaned = (value || '').trim().replace(/[\s.,;:!]+$/u, '');
-  if (!cleaned) return fallback;
-  const firstWord = cleaned.split(/\s+/)[0] ?? '';
-  if (firstWord.length > 1 && firstWord === firstWord.toUpperCase()) return cleaned;
-  return cleaned.charAt(0).toLowerCase() + cleaned.slice(1);
-}
-
 export function buildCertificateSpeech(profile: ChildProfile, lang: Lang): string {
   const name = (profile.name || (lang === 'es' ? 'Sofía' : 'Emma')).trim();
   const city = (profile.city || (lang === 'es' ? 'Madrid' : 'London')).trim();
-  const achievement = normalizeInlineText(
-    profile.achievement,
-    lang === 'es'
+  const achievement = (
+    profile.achievement ||
+    (lang === 'es'
       ? 'aprendió a montar en bici sin ruedines'
-      : 'learned to ride a bike without training wheels',
-  );
-  const gift = normalizeInlineText(
-    profile.gift,
-    lang === 'es' ? 'una sorpresa muy especial' : 'a very special surprise',
-  );
+      : 'learned to ride a bike without training wheels')
+  ).trim();
+  const gift = (
+    profile.gift || (lang === 'es' ? 'una sorpresa muy especial' : 'a very special surprise')
+  ).trim();
   const advice = (profile.advice || '').trim();
   const adviceSuffix = advice ? ` ${advice}` : '';
   const entity: EntityId = lang === 'en' ? 'santa' : profile.entity;
@@ -715,16 +450,15 @@ export function buildLetterParagraphs(
 ): LetterParagraphs {
   const name = (profile.name || (lang === 'es' ? 'Lucía' : 'Emma')).trim();
   const city = (profile.city || (lang === 'es' ? 'Sevilla' : 'London')).trim();
-  const achievement = normalizeInlineText(
-    profile.achievement,
-    lang === 'es'
+  const achievement = (
+    profile.achievement ||
+    (lang === 'es'
       ? 'aprendió a montar en bici sin ruedines'
-      : 'learned to ride a bike without training wheels',
-  );
-  const gift = normalizeInlineText(
-    profile.gift,
-    lang === 'es' ? 'una sorpresa muy especial' : 'a very special surprise',
-  );
+      : 'learned to ride a bike without training wheels')
+  ).trim();
+  const gift = (
+    profile.gift || (lang === 'es' ? 'una sorpresa muy especial' : 'a very special surprise')
+  ).trim();
   const entity: EntityId = lang === 'en' ? 'santa' : profile.entity;
   const v = Math.abs(variantIndex) % 4;
 
@@ -765,7 +499,7 @@ export function buildLetterParagraphs(
   if (entity === 'reyes') {
     const variants: LetterParagraphs[] = [
       {
-        salutation: `Hola, ${name}:`,
+        salutation: `Querido/a ${name},`,
         body: `Desde la ruta de Oriente hemos seguido la estrella hasta ${city}, muy orgullosos de saber que este año ${achievement}.`,
         giftLine: `Ya anotamos en nuestro pergamino de viaje tu ilusión por ${gift}.`,
         traditionLine: `No olvides dejar tus zapatos limpios y un poco de agua para los camellos.`,
@@ -779,11 +513,11 @@ export function buildLetterParagraphs(
         closing: `Que esta noche sueñes en grande; en unas horas pasamos por tu salón.`,
       },
       {
-        salutation: `Para ${name}, con cariño de tus Reyes de Oriente:`,
+        salutation: `Para nuestro/a gran amigo/a ${name}:`,
         body: `Las estrellas nos contaron lo bien que te has portado en ${city} y nos emocionó saber que ${achievement}.`,
         giftLine: `En la caravana hemos guardado sitio preferente recordando ${gift}.`,
         traditionLine: `Deja un cuenco con agua fresca para los camellos y los zapatos bien ordenados.`,
-        closing: `Cierra los ojos y descansa: la mañana del 6 de enero te espera una sorpresa.`,
+        closing: `Cierra los ojos tranquilo/a: la mañana del 6 de enero te espera una sorpresa.`,
       },
       {
         salutation: `Un abrazo desde Oriente, ${name},`,
@@ -798,7 +532,7 @@ export function buildLetterParagraphs(
 
   const santaEsVariants: LetterParagraphs[] = [
     {
-      salutation: `Para ${name}, con cariño desde el Polo Norte,`,
+      salutation: `Querido/a ${name},`,
       body: `Junto a la chimenea de mi cabaña, mis elfos y yo sonreímos al ver desde ${city} que este año ${achievement}.`,
       giftLine: `He guardado un rincón especial en el trineo recordando tu deseo de ${gift}.`,
       traditionLine: `Deja un vaso de leche y unas galletas junto al árbol antes de dormir.`,
@@ -812,7 +546,7 @@ export function buildLetterParagraphs(
       closing: `Acuéstate temprano hoy y deja que la noche haga su trabajo.`,
     },
     {
-      salutation: `Un mensaje muy especial para ${name}, en ${city},`,
+      salutation: `Mi querido/a ${name} en ${city},`,
       body: `Aunque haya mucha nieve por aquí, nos llegó clarísima la noticia de que este año ${achievement}.`,
       giftLine: `Mamá Noel me ayudó a revisar la bolsa del trineo pensando en ${gift}.`,
       traditionLine: `Prepara tus calcetines y un vaso de leche antes de apagar la luz.`,

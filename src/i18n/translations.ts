@@ -76,7 +76,6 @@ export interface StudioStrings {
     removeSiblingLast: string;
     demoEditTitle: string;
     demoEditDesc: string;
-    cityNoResults: string;
   };
   customAudio: {
     sectionTitle: string;
@@ -95,18 +94,6 @@ export interface StudioStrings {
     removeBtn: string;
     invalidFile: string;
     savedNote: string;
-    recordBtn: string;
-    recordRequesting: string;
-    recordingLabel: string;
-    stopRecordBtn: string;
-    useRecordingBtn: string;
-    discardRecordingBtn: string;
-    recordMax: string;
-    recordSaving: string;
-    micDenied: string;
-    recordUnsupported: string;
-    recordEmpty: string;
-    recordedFileName: string;
   };
   tabs: {
     certificate: string;
@@ -130,8 +117,6 @@ export interface StudioStrings {
     generateBtn: string;
     downloadPng: string;
     downloadPdf: string;
-    downloadPdfLocked: string;
-    downloadPngLocked: string;
     lockedTitle: string;
     lockedDesc: string;
     demoWatermark: string;
@@ -156,26 +141,6 @@ export interface StudioStrings {
     speakingHint: string;
     unsupported: string;
     customVoiceHint: string;
-    customVoiceHintDemo: string;
-  };
-  call: {
-    btnSanta: string;
-    btnReyes: string;
-    childBtnSanta: string;
-    childBtnReyes: string;
-    incoming: string;
-    mobileLabel: string;
-    answer: string;
-    decline: string;
-    inCall: string;
-    speaking: string;
-    listening: string;
-    hangUp: string;
-    speakerOn: string;
-    speakerOff: string;
-    ended: string;
-    endedNote: string;
-    close: string;
   };
   radar: {
     title: string;
@@ -217,7 +182,6 @@ export interface StudioStrings {
     camOverlayLabel: string;
     dragHint: string;
     downloadProof: string;
-    downloadProofLocked: string;
     lockedDesc: string;
   };
   vault: {
@@ -227,8 +191,6 @@ export interface StudioStrings {
     fullPackTitle: string;
     fullPackDesc: string;
     fullPackBtn: string;
-    fullPackBtnLocked: string;
-    downloadBtnLocked: string;
     lockedLabel: string;
     items: {
       footprintsTitle: string;
@@ -284,7 +246,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       heroSubtitle:
         'El 25 de diciembre y el 6 de enero, cada niño recibe su carta propia con voz, radar hasta su ciudad y certificado con sello y QR. Sin envíos, sin renovaciones y sin letra pequeña.',
       speedPill: 'Todos los pases incluyen 25 dic y 6 ene',
-      priceTag: 'Desde 7,90 € (Pase Único) · Familiar 11,90 €',
+      priceTag: 'Desde 7,90 € (Pase Único) · Familiar 11,90 € hasta el 10/12 (luego 14,90 €)',
       guaranteePill: 'Garantía 30 días sin preguntas',
       noSubPill: 'Un solo pago · Sin suscripción',
       alreadyBoughtTitle: '¿Ya compraste? Activa tu clave aquí',
@@ -359,7 +321,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
         'ayudó muchísimo en casa durante todo el año',
         'se esforzó con alegría en el colegio',
         'cuidó con cariño a su familia y amigos',
-        'durmió toda la noche en su cama sin miedo',
+        'durmió solito en su cama como un campeón',
         'compartió sus juguetes con generosidad',
         'demostró gran valentía ante nuevos retos',
       ],
@@ -379,45 +341,32 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       ],
       advicePlaceholder: 'Ej: Recuerda recoger tu mochila antes de cenar',
       addSiblingBtn: '+ Añadir hermano/a',
-      cityNoResults: 'No encontramos «{q}». Prueba a escribir solo la ciudad (por ejemplo «Salta») o toca el mapa para colocar el punto.',
       siblingDefaultNames: ['Sofía', 'Hugo', 'Lucía', 'Mateo'],
       maxSiblingsNote: 'Máximo 4 niños (hijos o nietos)',
       removeSiblingBtn: 'Quitar',
       removeSiblingConfirm: '¿Quitar a {name} de tu pase?',
       removeSiblingLast: 'Debe quedar al menos un niño en el pase.',
-      demoEditTitle: 'Modo ejemplo: prueba con los datos de tu hijo',
-      demoEditDesc: 'Edita el nombre, la edad, la ciudad, el logro y el regalo para ver cómo queda la carta y el certificado. Todo lo que se genera lleva la marca de agua EJEMPLO. Activa tu acceso para descargar sin marca y subir tu voz.',
+      demoEditTitle: 'Modo ejemplo: probá con los datos de tu hijo',
+      demoEditDesc: 'Editá nombre, edad, ciudad, logro y regalo para ver cómo queda la carta y el certificado. Todo lo que se genera lleva la marca de agua EJEMPLO. Activa tu acceso para descargar sin marca y subir tu voz.',
     },
     customAudio: {
       sectionTitle: 'Audios personalizados (opcional)',
       sectionDesc:
-        'Graba tu voz con el micrófono o sube tu propia música navideña y audios (MP3, WAV, M4A, OGG). Todo se guarda solo en tu navegador.',
+        'Sube desde tu móvil u ordenador tu propia música navideña o una grabación real de voz (MP3, WAV, M4A, OGG). Se guarda en tu navegador.',
       musicLabel: 'Música de fondo (Radar y Carta)',
       musicUploadBtn: 'Subir música',
       musicReplaceBtn: 'Cambiar música',
       musicDefaultTag: 'Melodía navideña integrada',
       voiceLabel: 'Voz o saludo de Papá Noel / Reyes',
-      voiceUploadBtn: 'Subir audio',
+      voiceUploadBtn: 'Subir audio de voz',
       voiceReplaceBtn: 'Cambiar audio',
-      voiceDefaultTag: 'Voz automática del navegador',
+      voiceDefaultTag: 'Narrador automático integrado',
       voiceModeLabel: 'Al pulsar "Escuchar mensaje de voz":',
       voiceModeReplace: 'Reproducir solo mi audio',
       voiceModeIntro: 'Mi saludo + lectura de la carta',
       removeBtn: 'Quitar',
       invalidFile: 'Selecciona un archivo de audio válido (MP3, WAV, M4A, OGG).',
       savedNote: 'Guardado en este dispositivo',
-      recordBtn: 'Grabar mi voz',
-      recordRequesting: 'Esperando al micrófono…',
-      recordingLabel: 'Grabando: habla cerca del móvil',
-      stopRecordBtn: 'Detener',
-      useRecordingBtn: 'Usar esta grabación',
-      discardRecordingBtn: 'Repetir',
-      recordMax: 'Máximo 45 segundos. Escucha la grabación antes de usarla.',
-      recordSaving: 'Guardando tu voz…',
-      micDenied: 'No se pudo acceder al micrófono. Permite el acceso (candado junto a la dirección) y vuelve a intentarlo.',
-      recordUnsupported: 'Este navegador no permite grabar con el micrófono. Puedes subir un archivo de audio (MP3, M4A, WAV).',
-      recordEmpty: 'La grabación salió vacía. Acércate al micrófono y vuelve a grabar.',
-      recordedFileName: 'mi-voz-grabada',
     },
     tabs: {
       certificate: 'Certificado',
@@ -447,10 +396,8 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       generateBtn: 'Actualizar',
       downloadPng: 'Imagen WhatsApp',
       downloadPdf: 'Descargar certificado PDF',
-      downloadPdfLocked: 'Activar acceso para descargar',
-      downloadPngLocked: 'Activar para descargar',
       lockedTitle: 'Descarga bloqueada en modo ejemplo',
-      lockedDesc: 'Modo ejemplo: el certificado se ve con marca de agua. Activa tu acceso para descargarlo en PDF o imagen, sin marca.',
+      lockedDesc: 'Podés descargar la vista con marca de agua. Activa tu acceso para el PDF listo para imprimir, sin marca.',
       demoWatermark: 'EJEMPLO · DOS MAÑANAS',
       qrHint: 'Escanéalo y sale su nombre de pila. Nada más (sin apellidos, ciudad ni edad).',
       previewVerification: 'Probar vista del QR',
@@ -472,27 +419,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       stopListening: 'Detener mensaje de voz',
       speakingHint: 'Leyendo mensaje en voz alta...',
       unsupported: 'Tu navegador no permite lectura en voz alta.',
-      customVoiceHint: 'Consejo: en «Editar datos» puedes grabar tu voz con el micrófono o subir un audio para que la carta suene real.',
-      customVoiceHintDemo: 'Consejo: al activar tu acceso puedes grabar tu propia voz o subir un audio para que la carta suene real.',
-    },
-    call: {
-      btnSanta: '📞 Llamada de Papá Noel',
-      btnReyes: '📞 Llamada de los Reyes Magos',
-      childBtnSanta: '📞 Hablar con Papá Noel',
-      childBtnReyes: '📞 Hablar con los Reyes Magos',
-      incoming: 'Llamada entrante…',
-      mobileLabel: 'Llamada mágica',
-      answer: 'Contestar',
-      decline: 'Rechazar',
-      inCall: 'En llamada',
-      speaking: 'Hablando…',
-      listening: 'Escucha con atención, {name}',
-      hangUp: 'Colgar',
-      speakerOn: 'Activar altavoz',
-      speakerOff: 'Quitar altavoz',
-      ended: 'Llamada finalizada',
-      endedNote: '¡Qué bonito hablar contigo! Esta noche llega la visita. Acuéstate pronto y deja todo preparado.',
-      close: 'Cerrar',
+      customVoiceHint: 'Consejo: en «Editar datos» puedes grabar o subir tu propia voz para que la carta suene real.',
     },
     radar: {
       title: 'Radar Nocturno y Carta Real',
@@ -523,9 +450,9 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
     },
     proof: {
       title: 'Bonus · Fotomontaje Nocturno',
-      subtitle: 'Sube una foto de tu árbol con poca luz y coloca al visitante arrastrándolo con el dedo. Es un fotomontaje decorativo para imaginar la visita, no una fotografía real.',
+      subtitle: 'Sube una foto de tu árbol con luces bajas y coloca al visitante arrastrándolo con el dedo.',
       uploadPhoto: 'Subir foto',
-      useSamplePhoto: 'Foto de ejemplo',
+      useSamplePhoto: 'Salón de ejemplo',
       flipLabel: 'Voltear',
       chooseVisitor: 'Visitante',
       santaVisitor: 'Papá Noel',
@@ -538,8 +465,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       camOverlayLabel: 'Filtro cámara nocturna (REC)',
       dragHint: 'Arrastra al personaje directamente sobre la foto para ubicarlo junto al árbol.',
       downloadProof: 'Guardar fotomontaje',
-      downloadProofLocked: 'Activar acceso para guardar',
-      lockedDesc: 'Modo ejemplo: el fotomontaje se ve con marca de agua. Activa tu acceso para guardarlo sin marca.',
+      lockedDesc: 'Podés guardar la prueba con marca de agua. Activa tu acceso para guardarla sin marca.',
     },
     vault: {
       title: 'Bonus · Bóveda de Imprimibles A4',
@@ -549,9 +475,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       fullPackDesc:
         'Incluye los certificados con QR vectorial, fotomontaje enmarcado, huellas, etiquetas y guía de impresión.',
       fullPackBtn: 'Descargar pack completo PDF',
-      lockedLabel: 'Modo ejemplo: los PDFs se generan con marca de agua. Activa tu acceso para descargarlos sin marca.',
-      fullPackBtnLocked: 'Activar acceso para descargar el pack',
-      downloadBtnLocked: 'Activar acceso para descargar',
+      lockedLabel: 'Modo ejemplo: podés descargar los PDFs con marca de agua. Activa tu acceso para descargarlos sin marca.',
       items: {
         footprintsTitle: 'Huellas Recortables',
         footprintsDesc: 'Siluetas de botas y camellos para harina o nieve.',
@@ -585,7 +509,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       codePlaceholder: 'Pega aquí tu clave de licencia',
       confirmBtn: 'Activar acceso',
       cancelBtn: 'Seguir viendo ejemplo',
-      priceNote: 'Desde 7,90 € (1 niño) · 11,90 € Familiar · 19,90 € Casa Grande (8 niños, 2 casas).',
+      priceNote: 'Desde 7,90 € (1 niño) · 11,90 € Familiar hasta 10/12 (luego 14,90 €) · 19,90 € Casa Grande (8 niños, 2 casas).',
       invalidCode: 'Clave inválida. Revisa el recibo de Gumroad e inténtalo de nuevo.',
       refundedCode: 'Esta compra fue devuelta o reembolsada. Si es un error, contacta con soporte.',
       retryCode: 'Error temporal de conexión. No te preocupes: vuelve a intentarlo en unos segundos.',
@@ -602,7 +526,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       heroSubtitle:
         'No shipping delays. Every child receives a unique letter with voice narration, live city radar, and a printable QR certificate. Zero auto-renewals, zero fine print.',
       speedPill: 'Every pass includes both Dec 25 & Jan 6',
-      priceTag: 'From ≈$8.90 (Single Pass) · Family ≈$13.90',
+      priceTag: 'From ≈$8.90 (Single Pass) · Family ≈$13.90 until Dec 10 (then ≈$16.90)',
       guaranteePill: '30-day no-questions refund',
       noSubPill: 'One-time payment · No subscription',
       alreadyBoughtTitle: 'Already purchased? Paste your license key',
@@ -697,7 +621,6 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       ],
       advicePlaceholder: 'e.g. Remember to pack your school bag before dinner',
       addSiblingBtn: '+ Add sibling',
-      cityNoResults: 'We could not find "{q}". Try typing only the town name (for example "Salta") or tap the map to place the pin.',
       siblingDefaultNames: ['Emma', 'Oliver', 'Mia', 'Leo'],
       maxSiblingsNote: 'Up to 4 children (kids or grandkids)',
       removeSiblingBtn: 'Remove',
@@ -709,33 +632,21 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
     customAudio: {
       sectionTitle: 'Custom audio uploads (optional)',
       sectionDesc:
-        'Record your voice with the microphone or upload your own festive music and audio (MP3, WAV, M4A, OGG). Everything is stored locally in your browser.',
+        'Upload your own festive music or a real Santa voice recording from your device (MP3, WAV, M4A, OGG). Stored locally in your browser.',
       musicLabel: 'Background music (Radar & Letter)',
       musicUploadBtn: 'Upload music',
       musicReplaceBtn: 'Replace music',
       musicDefaultTag: 'Built-in magical chimes',
       voiceLabel: 'Santa voice message or greeting',
-      voiceUploadBtn: 'Upload audio',
+      voiceUploadBtn: 'Upload voice audio',
       voiceReplaceBtn: 'Replace audio',
-      voiceDefaultTag: 'Built-in browser voice',
+      voiceDefaultTag: 'Built-in automatic narrator',
       voiceModeLabel: 'When tapping "Listen to voice message":',
       voiceModeReplace: 'Play my audio only',
       voiceModeIntro: 'My greeting + read letter aloud',
       removeBtn: 'Remove',
       invalidFile: 'Please select a valid audio file (MP3, WAV, M4A, OGG).',
       savedNote: 'Saved on this device',
-      recordBtn: 'Record my voice',
-      recordRequesting: 'Waiting for microphone…',
-      recordingLabel: 'Recording: speak close to the phone',
-      stopRecordBtn: 'Stop',
-      useRecordingBtn: 'Use this recording',
-      discardRecordingBtn: 'Re-record',
-      recordMax: 'Up to 45 seconds. Listen to the recording before using it.',
-      recordSaving: 'Saving your voice…',
-      micDenied: 'We could not access the microphone. Allow access (padlock next to the address) and try again.',
-      recordUnsupported: 'This browser cannot record from the microphone. You can upload an audio file (MP3, M4A, WAV) instead.',
-      recordEmpty: 'The recording came out empty. Get closer to the microphone and try again.',
-      recordedFileName: 'my-recorded-voice',
     },
     tabs: {
       certificate: 'Certificate',
@@ -765,10 +676,8 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       generateBtn: 'Refresh',
       downloadPng: 'Share Image',
       downloadPdf: 'Download certificate PDF',
-      downloadPdfLocked: 'Activate access to download',
-      downloadPngLocked: 'Activate to download',
       lockedTitle: 'Downloads locked in sample mode',
-      lockedDesc: 'Sample mode: the certificate shows a watermark. Activate access to download it as PDF or image, without watermark.',
+      lockedDesc: 'You can download the watermarked preview. Activate access for the print-ready PDF, without watermark.',
       demoWatermark: 'SAMPLE · DOS MAÑANAS',
       qrHint: 'Scan it to see their first name only—never surname, city, or age.',
       previewVerification: 'Test QR View',
@@ -790,27 +699,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       stopListening: 'Stop voice message',
       speakingHint: 'Reading message aloud...',
       unsupported: 'Your browser does not support voice narration.',
-      customVoiceHint: 'Tip: under "Edit child details" you can record your own voice with the microphone or upload an audio file.',
-      customVoiceHintDemo: 'Tip: once you activate access you can record your own voice or upload an audio file so the letter sounds real.',
-    },
-    call: {
-      btnSanta: '📞 Call from Santa Claus',
-      btnReyes: '📞 Call from Santa Claus',
-      childBtnSanta: '📞 Talk to Santa',
-      childBtnReyes: '📞 Talk to Santa',
-      incoming: 'Incoming call…',
-      mobileLabel: 'Magic call',
-      answer: 'Answer',
-      decline: 'Decline',
-      inCall: 'On call',
-      speaking: 'Speaking…',
-      listening: 'Listen carefully, {name}',
-      hangUp: 'Hang up',
-      speakerOn: 'Turn speaker on',
-      speakerOff: 'Turn speaker off',
-      ended: 'Call ended',
-      endedNote: 'How lovely to talk to you! The visit arrives tonight. Go to bed early and get everything ready.',
-      close: 'Close',
+      customVoiceHint: 'Tip: under "Edit child details" you can upload a parent voice recording for true realism.',
     },
     radar: {
       title: 'Live Sleigh Radar & Royal Dispatch',
@@ -843,21 +732,20 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       title: 'Bonus · Night Photo Composite',
       subtitle: 'Upload a dim photo of your tree and drag Santa directly into the scene.',
       uploadPhoto: 'Upload photo',
-      useSamplePhoto: 'Sample photo',
+      useSamplePhoto: 'Sample room',
       flipLabel: 'Flip side',
       chooseVisitor: 'Visitor',
-      santaVisitor: 'Santa Claus',
-      reyesVisitor: 'Three Wise Men',
+      santaVisitor: 'Santa placing gift',
+      reyesVisitor: 'Santa Claus',
       controlsTitle: 'Lighting & shadow',
       scaleLabel: 'Scale',
       opacityLabel: 'Opacity',
       warmthLabel: 'Warm glow',
       blurLabel: 'Motion blur',
       camOverlayLabel: 'Security cam HUD (REC)',
-      dragHint: 'Drag the visitor directly on the photo with your finger to place them beside your tree.',
+      dragHint: 'Drag Santa directly on the photo with your finger to place him beside your tree.',
       downloadProof: 'Save photo composite',
-      downloadProofLocked: 'Activate access to save',
-      lockedDesc: 'Sample mode: the photo composite shows a watermark. Activate access to save it without watermark.',
+      lockedDesc: 'You can save the proof with a watermark. Activate access to save it clean.',
     },
     vault: {
       title: 'Bonus · Printable A4/Letter PDFs',
@@ -867,9 +755,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       fullPackDesc:
         'Includes vector-QR certificates, framed night photo, boot stencils, tags, and print/games guide.',
       fullPackBtn: 'Download full pack PDF',
-      lockedLabel: 'Sample mode: PDFs are generated with a watermark. Activate access to download them without watermark.',
-      fullPackBtnLocked: 'Activate access to download the pack',
-      downloadBtnLocked: 'Activate access to download',
+      lockedLabel: 'Sample mode: you can download the PDFs with a watermark. Activate access to download them clean.',
       items: {
         footprintsTitle: 'Cut-Out Boot Stencils',
         footprintsDesc: 'Cut-out boot stencils to dust flour or snow across your floor.',
@@ -903,7 +789,7 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       codePlaceholder: 'Paste your license key here',
       confirmBtn: 'Activate access',
       cancelBtn: 'Keep viewing sample',
-      priceNote: 'From ≈$8.90 (1 child) · ≈$13.90 Family · ≈$22.90 Big House (8 kids, 2 homes).',
+      priceNote: 'From ≈$8.90 (1 child) · ≈$13.90 Family until Dec 10 (then ≈$16.90) · ≈$22.90 Big House (8 kids, 2 homes).',
       invalidCode: 'Invalid key. Please check your Gumroad receipt and try again.',
       refundedCode: 'This purchase was refunded. If this is an error, please contact support.',
       retryCode: 'Temporary network error. Please try again in a few seconds.',

@@ -3,7 +3,6 @@ import {
   Download,
   ExternalLink,
   FileText,
-  Lock,
   RefreshCw,
   Square,
   Trash2,
@@ -26,7 +25,6 @@ interface ModuleCertificateProps {
   profileIndex: number;
   lang: Lang;
   accessMode: AccessMode;
-  onRequestUnlock: () => void;
   onOpenVerifyUrl: (url: string) => void;
 }
 
@@ -35,7 +33,6 @@ export function ModuleCertificate({
   profileIndex,
   lang,
   accessMode,
-  onRequestUnlock,
   onOpenVerifyUrl,
 }: ModuleCertificateProps) {
   const t = TRANSLATIONS[lang].cert;
@@ -122,11 +119,7 @@ export function ModuleCertificate({
   }, [profile, lang, isDemo]);
 
   const handleDownloadPng = () => {
-    // En modo ejemplo NO se descarga: se pide activar el acceso.
-    if (isDemo) {
-      onRequestUnlock();
-      return;
-    }
+    // En demo se permite descargar: el canvas ya lleva la marca de agua quemada.
     const canvas = canvasRef.current;
     if (!canvas) return;
     const safeName = (profile.name || 'certificado').toLowerCase().replace(/[^a-z0-9]+/gi, '-');
@@ -137,11 +130,7 @@ export function ModuleCertificate({
   };
 
   const handleDownloadPdf = async () => {
-    // En modo ejemplo NO se descarga: se pide activar el acceso.
-    if (isDemo) {
-      onRequestUnlock();
-      return;
-    }
+    // En demo se permite descargar: el canvas ya lleva la marca de agua quemada.
     const canvas = canvasRef.current;
     if (!canvas) return;
     setExportingPdf(true);
@@ -200,8 +189,8 @@ export function ModuleCertificate({
             disabled={exportingPdf}
             className="btn-lacre flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm disabled:opacity-50"
           >
-            {isDemo ? <Lock className="h-4 w-4" strokeWidth={2.2} /> : <FileText className="h-4 w-4" strokeWidth={2.2} />}
-            <span>{isDemo ? t.downloadPdfLocked : t.downloadPdf}</span>
+            <FileText className="h-4 w-4" strokeWidth={2.2} />
+            <span>{t.downloadPdf}</span>
           </button>
 
           <div className="card-velvet space-y-2.5 rounded-2xl p-4">
@@ -231,12 +220,8 @@ export function ModuleCertificate({
                 onClick={handleDownloadPng}
                 className="btn-secondary flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-xs"
               >
-                {isDemo ? (
-                  <Lock className="h-3.5 w-3.5 shrink-0 text-gold-royal" strokeWidth={1.75} />
-                ) : (
-                  <Download className="h-3.5 w-3.5 text-gold-royal" strokeWidth={1.75} />
-                )}
-                <span className="truncate">{isDemo ? t.downloadPngLocked : t.downloadPng}</span>
+                <Download className="h-3.5 w-3.5 text-gold-royal" strokeWidth={1.75} />
+                <span className="truncate">{t.downloadPng}</span>
               </button>
 
               {verifyUrl && (

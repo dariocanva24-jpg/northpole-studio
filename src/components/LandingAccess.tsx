@@ -12,7 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import type { AccessTier, Lang, ModuleId, VerifyReason } from '../types/studio';
-import { SITE_CONFIG, getBuyCtaLabel, getTierPriceLabel, isEarlyBirdActive } from '../config/site';
+import { getTierPriceLabel, isEarlyBirdActive, SITE_CONFIG } from '../config/site';
 import { TRANSLATIONS } from '../i18n/translations';
 import { trackEvent } from '../utils/analytics';
 import { verifyAccessCode, type LicenseVerifyResult } from '../utils/auth';
@@ -81,7 +81,7 @@ export function LandingAccess({
       return;
     }
     setCheckoutNotice(false);
-    window.location.href = url;
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   const getErrorText = (reason: VerifyReason): string => {
@@ -273,6 +273,11 @@ export function LandingAccess({
                         </div>
                         <p className="mt-1 text-base font-bold text-gold-champagne">
                           {priceLabel}
+                          {tier.id === 'familiar' && earlyBird && (
+                            <span className="ml-1.5 text-[11px] font-normal text-ivory-dim line-through">
+                              {isEs ? '14,90 €' : SITE_CONFIG.tiers.familiar.priceEn}
+                            </span>
+                          )}
                         </p>
                         {tier.badge && (
                           <span className="mt-1 inline-block text-[10px] font-semibold text-mint-live">
@@ -294,7 +299,9 @@ export function LandingAccess({
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span>
-                    {getBuyCtaLabel(selectedTier, lang)}
+                    {isEs
+                      ? `✨ Obtener ${tierCards.find((c) => c.id === selectedTier)?.shortTitle ?? ''} ahora (${getTierPriceLabel(selectedTier, lang)})`
+                      : `✨ Get the ${tierCards.find((c) => c.id === selectedTier)?.shortTitle ?? ''} now (${getTierPriceLabel(selectedTier, lang)})`}
                   </span>
                 </button>
 
