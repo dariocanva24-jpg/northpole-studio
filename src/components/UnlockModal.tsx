@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, ExternalLink, KeyRound, LockOpen, ShieldCheck, X } from 'lucide-react';
 import type { AccessTier, Lang, VerifyReason } from '../types/studio';
-import { getBuyCtaLabel, getTierPriceLabel, isEarlyBirdActive, SITE_CONFIG } from '../config/site';
+import { getBuyCtaLabel, getTierPriceLabel, SITE_CONFIG } from '../config/site';
 import { TRANSLATIONS } from '../i18n/translations';
 import { trackEvent } from '../utils/analytics';
 import { verifyAccessCode, type LicenseVerifyResult } from '../utils/auth';
@@ -24,7 +24,6 @@ export function UnlockModal({ open, lang, onClose, onUnlocked }: UnlockModalProp
   if (!open) return null;
 
   const isEs = lang === 'es';
-  const earlyBird = isEarlyBirdActive();
 
   const handleCheckout = () => {
     trackEvent('checkout_click', { tier: selectedTier, source: 'unlock_modal' });
@@ -34,7 +33,7 @@ export function UnlockModal({ open, lang, onClose, onUnlocked }: UnlockModalProp
       return;
     }
     setCheckoutNotice(false);
-    window.open(url, '_blank', 'noopener,noreferrer');
+    window.location.href = url;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -113,11 +112,6 @@ export function UnlockModal({ open, lang, onClose, onUnlocked }: UnlockModalProp
                 </span>
                 <span className="mt-1 text-sm font-bold text-gold-champagne">
                   {price}
-                  {opt.id === 'familiar' && earlyBird && (
-                    <span className="ml-1 text-[10px] font-normal text-ivory-dim line-through">
-                      {isEs ? '14,90 €' : SITE_CONFIG.tiers.familiar.priceEn}
-                    </span>
-                  )}
                 </span>
               </button>
             );

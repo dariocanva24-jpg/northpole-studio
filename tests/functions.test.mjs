@@ -28,6 +28,8 @@ execFileSync(
     'functions/api/cert.ts',
     'functions/api/cert/[id].ts',
     'functions/api/tts.ts',
+    'functions/api/track.ts',
+    'functions/api/stats.ts',
     'functions/v/[id].ts',
   ],
   { stdio: 'inherit' },
@@ -59,6 +61,8 @@ const certMod = await loadMod('functions/api/cert.js');
 const certIdMod = await loadMod('functions/api/cert/[id].js');
 const ttsMod = await loadMod('functions/api/tts.js');
 const verifyQrMod = await loadMod('functions/v/[id].js');
+const trackMod = await loadMod('functions/api/track.js');
+const statsMod = await loadMod('functions/api/stats.js');
 
 function createMockKv() {
   const map = new Map();
@@ -72,6 +76,13 @@ function createMockKv() {
     async delete(k) {
       map.delete(k);
     },
+    async list(opts) {
+      const prefix = opts?.prefix || '';
+      return {
+        keys: [...map.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })),
+        list_complete: true,
+      };
+    },
   };
 }
 
@@ -81,6 +92,7 @@ const env = {
   GUMROAD_PRODUCT_ID_FAMILIAR: 'prod_familiar',
   GUMROAD_PRODUCT_ID_CASA: 'prod_casa',
   SESSION_SECRET: 'test-cf-pages-secret-at-least-32-chars',
+  STATS_TOKEN: 'test-stats-token',
 };
 
 const origFetch = globalThis.fetch;
@@ -318,5 +330,135 @@ let certId = '';
   assert.match(res.headers.get('set-cookie') || '', /Max-Age=0/i);
 }
 
+// Stats: contador del embudo + panel protegido por token
+{
+  const statsKv = createMockKv();
+  const statsEnv = { PASES: statsKv, STATS_TOKEN: 'test-stats-token' };
+
+  const res1 = await trackMod.onRequestPost({
+    request: new Request('https://dosmananas.pages.dev/api/track', {
+      method: 'POST',
+      headers: { origin: 'https://dosmananas.pages.dev', 'content-type': 'text/plain' },
+      body: JSON.stringify({ event: 'demo_start', ref: 'https://www.instagram.com/reel/abc' }),
+    }),
+    env: statsEnv,
+    params: {},
+  });
+  assert.equal(res1.status, 200);
+  assert.equal((await res1.json()).ok, true);
+
+  // La marca del enlace (?ref=) manda sobre la página de origen
+  const res1b = await trackMod.onRequestPost({
+    request: new Request('https://dosmananas.pages.dev/api/track', {
+      method: 'POST',
+      headers: { origin: 'https://dosmananas.pages.dev', 'content-type': 'text/plain' },
+      body: JSON.stringify({ event: 'demo_start', ref: 'https://www.instagram.com/reel/abc', src: 'tiktok' }),
+    }),
+    env: statsEnv,
+    params: {},
+  });
+  assert.equal(res1b.status, 200);
+  // una marca inválida se ignora y se usa la página de origen
+  const res1c = await trackMod.onRequestPost({
+    request: new Request('https://dosmananas.pages.dev/api/track', {
+      method: 'POST',
+      headers: { origin: 'https://dosmananas.pages.dev', 'content-type': 'text/plain' },
+      body: JSON.stringify({ event: 'demo_start', ref: 'https://www.instagram.com/reel/abc', src: 'no válida!' }),
+    }),
+    env: statsEnv,
+    params: {},
+  });
+  assert.equal(res1c.status, 200);
+
+  const res2 = await trackMod.onRequestPost({
+    request: new Request('https://dosmananas.pages.dev/api/track', {
+      method: 'POST',
+      headers: { origin: 'https://dosmananas.pages.dev' },
+      body: JSON.stringify({ event: 'hack' }),
+    }),
+    env: statsEnv,
+    params: {},
+  });
+  assert.equal(res2.status, 400);
+
+  const res3 = await trackMod.onRequestPost({
+    request: new Request('https://dosmananas.pages.dev/api/track', {
+      method: 'POST',
+      headers: { origin: 'https://otro-dominio.com' },
+      body: JSON.stringify({ event: 'demo_start' }),
+    }),
+    env: statsEnv,
+    params: {},
+  });
+  assert.equal(res3.status, 403);
+
+  await trackMod.onRequestPost({
+    request: new Request('https://dosmananas.pages.dev/api/track', {
+      method: 'POST',
+      headers: { origin: 'https://dosmananas.pages.dev' },
+      body: JSON.stringify({ event: 'page_view', ref: '' }),
+    }),
+    env: statsEnv,
+    params: {},
+  });
+
+  const res4 = await statsMod.onRequestGet({
+    request: new Request('https://dosmananas.pages.dev/api/stats?key=test-stats-token'),
+    env: statsEnv,
+    params: {},
+  });
+  assert.equal(res4.status, 200);
+  const stats = await res4.json();
+  assert.equal(stats.ok, true);
+  assert.equal(stats.total.page_view, 1);
+  assert.equal(stats.total.demo_start, 3);
+  assert.equal(stats.sources.demo_start['instagram.com'], 2);
+  assert.equal(stats.sources.demo_start['tiktok'], 1);
+  assert.equal(stats.sources.page_view.direct, 1);
+
+  const res5 = await statsMod.onRequestGet({
+    request: new Request('https://dosmananas.pages.dev/api/stats?key=mala'),
+    env: statsEnv,
+    params: {},
+  });
+  assert.equal(res5.status, 403);
+
+  const res6 = await statsMod.onRequestGet({
+    request: new Request('https://dosmananas.pages.dev/api/stats?key=test-stats-token'),
+    env: { PASES: statsKv },
+    params: {},
+  });
+  assert.equal(res6.status, 404);
+
+  // Varios días: last7 / last30 / byDay deben sumar solo los días que corresponden
+  const daysKv = createMockKv();
+  const put = (date, events) => daysKv.put(`stats:v1:${date}`, JSON.stringify({ events, sources: {} }));
+  const today = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' })
+    .formatToParts(new Date()).reduce((a, p) => ({ ...a, [p.type]: p.value }), {});
+  const todayStr = `${today.year}-${today.month}-${today.day}`;
+  const shift = (n) => {
+    const d = new Date(`${todayStr}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  };
+  const d3 = shift(-3);
+  const d10 = shift(-10);
+  await put(todayStr, { page_view: 5, demo_start: 2, checkout_click: 1 });
+  await put(d3, { page_view: 10, demo_start: 4 });
+  await put(d10, { page_view: 100, demo_start: 50 });
+  const res7 = await statsMod.onRequestGet({
+    request: new Request('https://dosmananas.pages.dev/api/stats?key=test-stats-token'),
+    env: { PASES: daysKv, STATS_TOKEN: 'test-stats-token' },
+    params: {},
+  });
+  const multi = await res7.json();
+  assert.equal(multi.total.page_view, 115);
+  assert.equal(multi.last7.page_view, 15);
+  assert.equal(multi.last30.page_view, 115);
+  assert.equal(multi.today.page_view, 5);
+  assert.equal(multi.byDay.length, 3);
+  assert.deepEqual(multi.byDay.map((d) => d.date), [d10, d3, todayStr]);
+}
+
 fs.rmSync(tmpDir, { recursive: true, force: true });
-console.log('test:functions passed (A1-A5, server maxChildren=1/8, cookies, TTS 503/429).');
+console.log('test:functions passed (A1-A5, server maxChildren=1/8, cookies, TTS 503/429, stats track/panel).');

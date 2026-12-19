@@ -81,7 +81,7 @@ export function LandingAccess({
       return;
     }
     setCheckoutNotice(false);
-    window.open(url, '_blank', 'noopener,noreferrer');
+    window.location.href = url;
   };
 
   const getErrorText = (reason: VerifyReason): string => {
@@ -273,11 +273,6 @@ export function LandingAccess({
                         </div>
                         <p className="mt-1 text-base font-bold text-gold-champagne">
                           {priceLabel}
-                          {tier.id === 'familiar' && earlyBird && (
-                            <span className="ml-1.5 text-[11px] font-normal text-ivory-dim line-through">
-                              {isEs ? '14,90 €' : SITE_CONFIG.tiers.familiar.priceEn}
-                            </span>
-                          )}
                         </p>
                         {tier.badge && (
                           <span className="mt-1 inline-block text-[10px] font-semibold text-mint-live">

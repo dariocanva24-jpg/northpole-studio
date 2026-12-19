@@ -20,6 +20,13 @@ function cleanEnv(value: string | undefined): string {
   return trimmed;
 }
 
+
+/** Añade ?wanted=true para abrir directamente el checkout de Gumroad (sin página de producto). */
+function withWanted(url: string): string {
+  if (!url || /[?&]wanted=true/.test(url)) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}wanted=true`;
+}
+
 export const SITE_CONFIG = {
   brandName: 'Dos Mañanas',
   brandDescriptorEn: 'Dos Mañanas — Two Mornings',
@@ -35,18 +42,18 @@ export const SITE_CONFIG = {
       id: 'uno',
       priceEs: '7,90 €',
       priceEn: '≈$8.90',
-      checkoutUrl: cleanEnv(env.VITE_GUMROAD_URL_UNO),
+      checkoutUrl: withWanted(cleanEnv(env.VITE_GUMROAD_URL_UNO)),
       maxChildren: 1,
       maxHomes: 1,
       includesVault: false,
     },
     familiar: {
       id: 'familiar',
-      priceEs: '14,90 €',
-      priceEn: '≈$16.90',
+      priceEs: '11,90 €',
+      priceEn: '≈$13.90',
       earlyBirdEs: '11,90 €',
       earlyBirdEn: '≈$13.90',
-      checkoutUrl: cleanEnv(env.VITE_GUMROAD_URL_FAMILIAR),
+      checkoutUrl: withWanted(cleanEnv(env.VITE_GUMROAD_URL_FAMILIAR)),
       maxChildren: 4,
       maxHomes: 1,
       includesVault: true,
@@ -55,7 +62,7 @@ export const SITE_CONFIG = {
       id: 'casa',
       priceEs: '19,90 €',
       priceEn: '≈$22.90',
-      checkoutUrl: cleanEnv(env.VITE_GUMROAD_URL_CASA),
+      checkoutUrl: withWanted(cleanEnv(env.VITE_GUMROAD_URL_CASA)),
       maxChildren: 8,
       maxHomes: 2,
       includesVault: true,
