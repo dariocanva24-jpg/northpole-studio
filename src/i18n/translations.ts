@@ -94,6 +94,23 @@ export interface StudioStrings {
     removeBtn: string;
     invalidFile: string;
     savedNote: string;
+    recordUnsupported: string;
+    micDenied: string;
+    recordEmpty: string;
+    recordedFileName: string;
+    recordBtn: string;
+    recordRequesting: string;
+    recordingLabel: string;
+    stopRecordBtn: string;
+    useRecordingBtn: string;
+    discardRecordingBtn: string;
+    recordMax: string;
+    recordSaving: string;
+  };
+  call: {
+    incoming: string; mobileLabel: string; decline: string; answer: string;
+    inCall: string; speaking: string; listening: string; hangUp: string;
+    ended: string; endedNote: string; close: string;
   };
   tabs: {
     certificate: string;
@@ -367,7 +384,20 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       removeBtn: 'Quitar',
       invalidFile: 'Selecciona un archivo de audio válido (MP3, WAV, M4A, OGG).',
       savedNote: 'Guardado en este dispositivo',
+      recordUnsupported: 'Este navegador no permite grabar audio.',
+      micDenied: 'No se pudo acceder al micrófono. Revisa los permisos del navegador.',
+      recordEmpty: 'No se grabó audio. Inténtalo de nuevo.',
+      recordedFileName: 'voz-dos-mananas',
+      recordBtn: 'Grabar mi voz',
+      recordRequesting: 'Solicitando permiso…',
+      recordingLabel: 'Grabando',
+      stopRecordBtn: 'Detener grabación',
+      useRecordingBtn: 'Usar esta grabación',
+      discardRecordingBtn: 'Descartar',
+      recordMax: 'Máximo 45 segundos',
+      recordSaving: 'Guardando grabación…',
     },
+    call: { incoming: 'Llamada entrante', mobileLabel: 'llamando', decline: 'Rechazar llamada', answer: 'Contestar llamada', inCall: 'En llamada', speaking: 'Hablando contigo', listening: 'Escuchando a {name}', hangUp: 'Finalizar llamada', ended: 'Llamada finalizada', endedNote: '¡Gracias por hablar con nosotros! Sigue disfrutando la magia.', close: 'Cerrar' },
     tabs: {
       certificate: 'Certificado',
       radar: 'Radar',
@@ -647,7 +677,20 @@ export const TRANSLATIONS: Record<Lang, StudioStrings> = {
       removeBtn: 'Remove',
       invalidFile: 'Please select a valid audio file (MP3, WAV, M4A, OGG).',
       savedNote: 'Saved on this device',
+      recordUnsupported: 'This browser cannot record audio.',
+      micDenied: 'Microphone access was denied. Check your browser permissions.',
+      recordEmpty: 'No audio was recorded. Please try again.',
+      recordedFileName: 'dos-mananas-voice',
+      recordBtn: 'Record my voice',
+      recordRequesting: 'Requesting permission…',
+      recordingLabel: 'Recording',
+      stopRecordBtn: 'Stop recording',
+      useRecordingBtn: 'Use this recording',
+      discardRecordingBtn: 'Discard',
+      recordMax: 'Maximum 45 seconds',
+      recordSaving: 'Saving recording…',
     },
+    call: { incoming: 'Incoming call', mobileLabel: 'calling', decline: 'Decline call', answer: 'Answer call', inCall: 'On a call', speaking: 'Speaking with you', listening: 'Listening to {name}', hangUp: 'End call', ended: 'Call ended', endedNote: 'Thanks for talking with us! Keep enjoying the magic.', close: 'Close' },
     tabs: {
       certificate: 'Certificate',
       radar: 'Live Radar',

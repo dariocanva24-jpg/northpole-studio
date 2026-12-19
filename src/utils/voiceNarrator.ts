@@ -581,3 +581,17 @@ export function buildLetterSpeech(
 
   return `${parts.salutation} ${parts.body} ${parts.giftLine} ${parts.traditionLine}${adviceLine} ${parts.closing} ${signOff}`;
 }
+
+
+/** Short, personalized script used by the simulated Santa/Reyes phone call. */
+export function buildCallSpeech(profile: ChildProfile, lang: Lang): string {
+  const firstName = (profile.name || (lang === 'es' ? 'amigo' : 'friend')).trim().split(/\s+/)[0];
+  const city = profile.city?.trim() || (lang === 'es' ? 'tu ciudad' : 'your town');
+  const achievement = profile.achievement?.trim();
+  if (lang === 'en') {
+    return `Hello ${firstName}! Santa calling from the North Pole. I heard you are in ${city}. ${achievement ? `I am so proud that ${achievement}.` : 'I hope you are having a wonderful holiday.'} Keep being kind and have a magical Christmas. Ho ho ho!`;
+  }
+  const caller = profile.entity === 'reyes' ? 'los Reyes Magos' : 'Papá Noel';
+  const greeting = profile.entity === 'reyes' ? '¡Hola' : '¡Jo, jo, jo! Hola';
+  return `${greeting}, ${firstName}. Te llamamos ${caller} desde el Polo Norte. Sabemos que estás en ${city}. ${achievement ? `Estamos muy orgullosos porque ${achievement}.` : 'Esperamos que estés disfrutando de unas fiestas maravillosas.'} Sigue siendo tan amable y disfruta de la magia. ¡Hasta pronto!`;
+}
