@@ -1,3 +1,4 @@
 # Intentionally no catch-all redirect here.
 # Cloudflare Pages handles SPA fallback automatically when no 404.html is present.
 # Keeping /* /index.html 200 here would swallow /stats and /api/* Pages Functions.
+# Refresh deployment so Cloudflare builds the current main branch with the stats routes.
