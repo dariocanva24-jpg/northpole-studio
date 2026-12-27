@@ -4,6 +4,10 @@ export interface KVNamespaceLike {
   get: (key: string) => Promise<string | null>;
   put: (key: string, value: string, options?: { expirationTtl?: number }) => Promise<void>;
   delete: (key: string) => Promise<void>;
+  list?: (options?: {
+    prefix?: string;
+    limit?: number;
+  }) => Promise<{ keys: { name: string }[]; list_complete: boolean; cursor?: string }>;
 }
 
 export interface CfEnv {
@@ -13,6 +17,7 @@ export interface CfEnv {
   GUMROAD_PRODUCT_ID_CASA?: string;
   GUMROAD_PRODUCT_ID?: string;
   SESSION_SECRET?: string;
+  STATS_TOKEN?: string;
   GOOGLE_TTS_API_KEY?: string;
   TTS_DAILY_CHAR_LIMIT?: string;
   TTS_IP_DAILY_CHAR_LIMIT?: string;

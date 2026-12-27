@@ -140,18 +140,27 @@ export async function playMagicCue(): Promise<void> {
   }
 }
 
+const assetExistsCache = new Map<string, boolean>();
+
 export async function checkAudioAssetExists(url: string): Promise<boolean> {
   if (typeof window === 'undefined' || typeof fetch === 'undefined') return false;
+  // Se consulta una sola vez por sesión: así "Escuchar mensaje de voz" no espera
+  // cuatro peticiones de red antes de hablar (en iPhone eso corta el gesto del usuario).
+  const cached = assetExistsCache.get(url);
+  if (cached !== undefined) return cached;
+  let exists = false;
   try {
     const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
-    if (!res.ok) return false;
-    const ct = (res.headers.get('content-type') || '').toLowerCase();
-    // Vite SPA dev server returns text/html for missing files under /public
-    if (ct.includes('text/html')) return false;
-    return true;
+    if (res.ok) {
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      // Vite SPA dev server returns text/html for missing files under /public
+      exists = !ct.includes('text/html');
+    }
   } catch {
-    return false;
+    exists = false;
   }
+  assetExistsCache.set(url, exists);
+  return exists;
 }
 
 class RoyalAudioEngine {

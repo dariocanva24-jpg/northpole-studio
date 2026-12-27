@@ -94,6 +94,69 @@ function normalizeStr(s: string): string {
     .trim();
 }
 
+type GeoJsonResponse = { results?: unknown[]; features?: unknown[] } | null;
+
+/** Tiempo máximo por proveedor: si uno no responde (p. ej. Photon bloqueado en una red móvil),
+ *  el otro devuelve resultados y el campo nunca se queda "cargando" indefinidamente. */
+const GEO_TIMEOUT_MS = 5000;
+const PHOTON_TIMEOUT_MS = 3500;
+
+async function fetchJsonWithTimeout(
+  url: string,
+  timeoutMs: number,
+  outer?: AbortSignal,
+): Promise<GeoJsonResponse> {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (outer) {
+    if (outer.aborted) controller.abort();
+    else outer.addEventListener('abort', abort, { once: true });
+  }
+  const timer = setTimeout(abort, timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return null;
+    return (await res.json()) as GeoJsonResponse;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+    if (outer) outer.removeEventListener('abort', abort);
+  }
+}
+
+/**
+ * Open-Meteo: si la búsqueda completa no devuelve nada ("Salta Argentina"),
+ * reintenta quitando la última palabra ("Salta") y luego solo con la primera,
+ * para que escribir "ciudad + país" también dé resultados.
+ */
+async function fetchOpenMeteo(query: string, lang: Lang, signal?: AbortSignal): Promise<GeoJsonResponse> {
+  const variants: string[] = [query];
+  const tokens = query.split(/\s+/).filter(Boolean);
+  if (tokens.length >= 2) {
+    const withoutLast = tokens.slice(0, -1).join(' ');
+    if (withoutLast.length >= 2) variants.push(withoutLast);
+    if (tokens[0].length >= 3) variants.push(tokens[0]);
+  }
+  const responses = await Promise.all(
+    variants.map((variant) =>
+      fetchJsonWithTimeout(
+        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+          variant,
+        )}&count=6&language=${lang}&format=json`,
+        GEO_TIMEOUT_MS,
+        signal,
+      ),
+    ),
+  );
+  // Se devuelve la primera variante (de más a menos específica) que tenga resultados.
+  return (
+    responses.find((data) => data && Array.isArray(data.results) && data.results.length > 0) ??
+    responses[0] ??
+    null
+  );
+}
+
 export async function searchGlobalPlaces(
   query: string,
   lang: Lang,
@@ -104,22 +167,31 @@ export async function searchGlobalPlaces(
 
   const qNorm = normalizeStr(trimmed);
 
-  const openMeteoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
-    trimmed,
-  )}&count=6&language=${lang}&format=json`;
-
   const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(trimmed)}&limit=6`;
 
-  const [omResult, phResult] = await Promise.allSettled([
-    fetch(openMeteoUrl, { signal }).then((r) => (r.ok ? r.json() : null)),
-    fetch(photonUrl, { signal }).then((r) => (r.ok ? r.json() : null)),
-  ]);
+  // Open-Meteo primero (suele responder en <1 s). Solo si no encuentra nada se espera a
+  // Photon, que es más lento o puede estar bloqueado en algunas redes móviles.
+  const omSettled = await Promise.allSettled([fetchOpenMeteo(trimmed, lang, signal)]);
+  const omResult = omSettled[0];
+  const omHasResults =
+    omResult.status === 'fulfilled' &&
+    Array.isArray(omResult.value?.results) &&
+    (omResult.value?.results.length ?? 0) > 0;
+  const phResult = omHasResults
+    ? ({ status: 'fulfilled', value: null } as PromiseSettledResult<GeoJsonResponse>)
+    : await Promise.allSettled([fetchJsonWithTimeout(photonUrl, PHOTON_TIMEOUT_MS, signal)]).then(
+        (r) => r[0],
+      );
 
   const candidates: GeocodingMatch[] = [];
 
   // 1. Parse Photon (OSM) — excels at countries, provinces, islands & tiny towns
-  if (phResult.status === 'fulfilled' && phResult.value && Array.isArray(phResult.value.features)) {
-    for (const feat of phResult.value.features as Array<{
+  if (
+    phResult.status === 'fulfilled' &&
+    phResult.value &&
+    Array.isArray((phResult.value as { features?: unknown }).features)
+  ) {
+    for (const feat of (phResult.value as { features: unknown[] }).features as Array<{
       geometry?: { coordinates?: [number, number] };
       properties?: {
         osm_id?: number;
@@ -170,7 +242,11 @@ export async function searchGlobalPlaces(
   }
 
   // 2. Parse Open-Meteo — excels at major world cities & localized exonyms (Londres, Nueva York)
-  if (omResult.status === 'fulfilled' && omResult.value && Array.isArray(omResult.value.results)) {
+  if (
+    omResult.status === 'fulfilled' &&
+    omResult.value &&
+    Array.isArray(omResult.value.results)
+  ) {
     for (const item of omResult.value.results as Array<{
       id: number;
       name: string;
