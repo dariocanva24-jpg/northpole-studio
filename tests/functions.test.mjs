@@ -293,30 +293,41 @@ let certId = '';
   assert.equal(json.maxHomes, 2);
 }
 
-// §7 TTS without key -> 503; with key + exceeding IP limit -> 429
+// ElevenLabs TTS: acceso, límite y parámetros, sin llamadas reales al proveedor.
 {
-  const res503 = await ttsMod.onRequestPost({
-    request: new Request('https://dosmananas.pages.dev/api/tts', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text: 'Hola Sofía', lang: 'es' }),
-    }),
-    env,
-    params: {},
+  const req = (body, token = unoToken) => new Request('https://dosmananas.pages.dev/api/tts', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '1.2.3.4', ...(token ? { cookie: `dm_session=${token}` } : {}) }, body: JSON.stringify(body),
   });
-  assert.equal(res503.status, 503);
-
-  const envWithTts = { ...env, GOOGLE_TTS_API_KEY: 'fake-key', TTS_IP_DAILY_CHAR_LIMIT: '10' };
-  const res429 = await ttsMod.onRequestPost({
-    request: new Request('https://dosmananas.pages.dev/api/tts', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'cf-connecting-ip': '1.2.3.4' },
-      body: JSON.stringify({ text: 'Texto mayor a diez caracteres', lang: 'es' }),
-    }),
-    env: envWithTts,
-    params: {},
-  });
-  assert.equal(res429.status, 429);
+  const body = { text: 'Hola Sofía', lang: 'es', entity: 'santa' };
+  assert.equal((await ttsMod.onRequestPost({request: req(body), env, params: {}})).status, 503);
+  const e = { ...env, ELEVENLABS_API_KEY: 'test-secret', TTS_IP_DAILY_CHAR_LIMIT: '1000' };
+  assert.equal((await ttsMod.onRequestPost({request: req(body, ''), env: e, params: {}})).status, 401);
+  assert.equal((await ttsMod.onRequestPost({request: req({...body, entity:'other'}), env: e, params: {}})).status, 400);
+  const oldFetch = globalThis.fetch;
+  let upstreamCalls = 0;
+  globalThis.fetch = async (url, init) => {
+    upstreamCalls++;
+    const expectedVoice = upstreamCalls === 1 ? 'orF2qy9215xjwqqxqsWW' : 'H9PuY3AusdlQdsZahmpv';
+    assert.ok(String(url).endsWith(expectedVoice));
+    assert.equal(init.headers['xi-api-key'], 'test-secret');
+    const payload = JSON.parse(init.body);
+    assert.equal(payload.model_id, 'eleven_multilingual_v2');
+    assert.equal(payload.voice_settings.similarity_boost, 0.82);
+    assert.equal(payload.language_code, undefined);
+    return new Response(new Uint8Array([73, 68, 51]), {status: 200});
+  };
+  try {
+    const res = await ttsMod.onRequestPost({request: req(body), env: e, params: {}});
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).audioBase64, 'SUQz');
+    assert.equal(upstreamCalls, 1);
+    const reyes = await ttsMod.onRequestPost({request: req({...body, entity: 'reyes'}), env: e, params: {}});
+    assert.equal(reyes.status, 200);
+    assert.equal(upstreamCalls, 2);
+    const limited = {...e, TTS_IP_DAILY_CHAR_LIMIT: '1'};
+    assert.equal((await ttsMod.onRequestPost({request: req(body), env: limited, params: {}})).status, 429);
+    assert.equal(upstreamCalls, 2);
+  } finally { globalThis.fetch = oldFetch; }
 }
 
 // Logout clears cookie

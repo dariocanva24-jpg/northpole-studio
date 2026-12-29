@@ -399,7 +399,7 @@ class VoiceNarratorEngine {
     // Si se pulsó "Colgar"/"Detener" (o el componente se desmontó) mientras cargaba
     // la voz grabada, no se arranca el audio: stop() ya incrementó el token.
     if (requestToken !== this.activeToken) return;
-    if (!this.isSupported() && !customVoiceUrl) {
+    if (!this.isSupported() && !customVoiceUrl && typeof Audio === 'undefined') {
       onError?.();
       return;
     }
@@ -500,9 +500,9 @@ class VoiceNarratorEngine {
 
     const startCloudOrBrowserSpeech = async () => {
       if (this.activeToken !== token) return;
-      // Optional C6 Google Cloud TTS Neural2 (cached per text) -> graceful fallback to Web Speech
-      if (typeof Audio !== 'undefined') {
-        const cloudUrl = await fetchGoogleCloudTtsAudio(text, lang);
+      // Español: voz natural del personaje; si falla, usar el respaldo del navegador.
+      if (lang === 'es' && typeof Audio !== 'undefined') {
+        const cloudUrl = await fetchElevenTtsAudio(text, lang, entity);
         if (this.activeToken !== token) return;
         if (cloudUrl) {
           try {
@@ -597,23 +597,23 @@ class VoiceNarratorEngine {
 
 const ttsCache = new Map<string, string>();
 
-async function fetchGoogleCloudTtsAudio(text: string, lang: Lang): Promise<string | null> {
+async function fetchElevenTtsAudio(text: string, lang: Lang, entity: EntityId): Promise<string | null> {
   if (cloudTtsState === 'unavailable') return null;
-  const key = `${lang}:${text}`;
+  const key = `${lang}:${entity}:${text}`;
   const cached = ttsCache.get(key);
   if (cached) return cached;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 7000);
+  const timer = setTimeout(() => controller.abort(), 30000);
   try {
     const res = await fetch('/api/tts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, lang }),
+      body: JSON.stringify({ text, lang, entity }),
       signal: controller.signal,
     });
     if (res.status === 503 || res.status === 429) {
-      // Sin clave de Google configurada (tts_not_configured) o límite alcanzado:
+      // Sin configuración o límite alcanzado:
       // no repetir la petición en cada reproducción.
       cloudTtsState = 'unavailable';
       return null;

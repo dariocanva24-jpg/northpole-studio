@@ -103,7 +103,7 @@ const BASS: NoteEvent[] = [
 ];
 
 const NORMAL_VOLUME = 0.4;
-const DUCKED_VOLUME = 0.15;
+const DUCKED_VOLUME = 0.12;
 
 /** Audio pregrabado propio (magia / campanilla) con fallback al sintetizador. */
 const MAGIC_ASSET = '/audio/magia.mp3';

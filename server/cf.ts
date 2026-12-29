@@ -19,6 +19,7 @@ export interface CfEnv {
   SESSION_SECRET?: string;
   STATS_TOKEN?: string;
   GOOGLE_TTS_API_KEY?: string;
+  ELEVENLABS_API_KEY?: string;
   TTS_DAILY_CHAR_LIMIT?: string;
   TTS_IP_DAILY_CHAR_LIMIT?: string;
 }
